@@ -1,0 +1,47 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+final_backup/
+*.sql
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.DS_Store
+
+integration_context.txt
+
+*.log
+
+*.pem
+
+*.key
+
+# Environment secrets
+.env
+.env.*
+frontend/.env
+frontend/.env.*
+!.env.example
+
+# Database backups
+*.sql
+final_backup/
+
+# Internal project context
+integration_context.txt
+
+# Credentials and private keys
+*secret*
+*credential*
+*password*
+*token*
+*.pem
+*.key
+
+# ML datasets and generated analysis
+ml/dataset/
+ml/models/*.csv
