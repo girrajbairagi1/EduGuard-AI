@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI
+from fastapi import FastAPI
 from sqlalchemy import text
 from backend.database import engine
 from backend.routes.student_routes import router as student_router
@@ -28,11 +28,12 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-         "http://localhost:5173",
-         "http://127.0.0.1:5173",
-         "http://localhost:4173",
-         "http://127.0.0.1:4173"
-    ,$r        "https://edu-guard-ai-alpha.vercel.app"],
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+        "https://edu-guard-ai-alpha.vercel.app"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -73,4 +74,3 @@ def health_check():
 
     except Exception as e:
         return {"status": "Unhealthy", "database": "Disconnected", "error": str(e)}
-
