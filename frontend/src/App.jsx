@@ -1,4 +1,4 @@
-
+﻿
 import { useState, useEffect } from "react";
 import axios from "axios";
 import {
@@ -35,6 +35,19 @@ function LoginPage({ onLogin }) {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [serverStatus, setServerStatus] = useState("Connecting to server...");
+
+  useEffect(() => {
+    let active = true;
+    axios.get(`${API}/docs`, { timeout: 90000 })
+      .then(() => {
+        if (active) setServerStatus("Server connected. You can sign in.");
+      })
+      .catch(() => {
+        if (active) setServerStatus("Server is waking up. Please wait before signing in.");
+      });
+    return () => { active = false; };
+  }, []);
 
   const submitLogin = async (event) => {
     event.preventDefault();
@@ -45,7 +58,7 @@ function LoginPage({ onLogin }) {
       formData.append("username", email.trim());
       formData.append("password", password);
       const response = await axios.post(`${API}/auth/login`, formData, {
-        headers: { "Content-Type": "application/x-www-form-urlencoded" }
+        headers: { "Content-Type": "application/x-www-form-urlencoded" }, timeout: 90000
       });
       const authData = {
         ...response.data.user,
@@ -160,6 +173,19 @@ function App() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [serverStatus, setServerStatus] = useState("Connecting to server...");
+
+  useEffect(() => {
+    let active = true;
+    axios.get(`${API}/docs`, { timeout: 90000 })
+      .then(() => {
+        if (active) setServerStatus("Server connected. You can sign in.");
+      })
+      .catch(() => {
+        if (active) setServerStatus("Server is waking up. Please wait before signing in.");
+      });
+    return () => { active = false; };
+  }, []);
 
   // Student Management
   const [students, setStudents] = useState([]);
@@ -1366,7 +1392,7 @@ useEffect(() => {
                       </select>
                     </label>
 
-                    <label className="full-field">Annual Family Income (₹)
+                    <label className="full-field">Annual Family Income (â‚¹)
                       <input name="annual_income" type="number" min="0" value={form.annual_income} onChange={update} required />
                     </label>
                   </div>
@@ -1426,10 +1452,10 @@ useEffect(() => {
                     <div className="result-block">
                       <h3><GraduationCap size={17} /> Academic Recommendations</h3>
                       {(analysis.academic_analysis?.recommendations || []).map((item, i) => (
-                        <p className="result-line" key={i}>• {item}</p>
+                        <p className="result-line" key={i}>â€¢ {item}</p>
                       ))}
                       {(analysis.academic_analysis?.mentor_alerts || []).map((item, i) => (
-                        <p className="alert-line" key={i}>⚠ {item}</p>
+                        <p className="alert-line" key={i}>âš  {item}</p>
                       ))}
                     </div>
 
@@ -1445,7 +1471,7 @@ useEffect(() => {
                         : <p className="result-line">No skill gaps identified.</p>
                       }
                       {(analysis.career_analysis?.recommendations || []).map((item, i) => (
-                        <p className="result-line" key={i}>• {item}</p>
+                        <p className="result-line" key={i}>â€¢ {item}</p>
                       ))}
                     </div>
 
@@ -1458,7 +1484,7 @@ useEffect(() => {
                         <div className="opportunity-card" key={i}>
                           <strong>{item.title}</strong>
                           <p>{item.company}</p>
-                          <p>{item.duration} · {item.mode}</p>
+                          <p>{item.duration} Â· {item.mode}</p>
                           <span className="skill-chip">{item.match_percentage}% Match</span>
                           <p className="result-muted">
                             Matched skills: {(item.matched_skills || []).join(", ") || "None"}
@@ -1467,7 +1493,7 @@ useEffect(() => {
                             Missing skills: {(item.missing_skills || []).join(", ") || "None"}
                           </p>
                           <a href={item.apply_url} target="_blank" rel="noreferrer">
-                            View opportunity ↗
+                            View opportunity â†—
                           </a>
                         </div>
                       ))}
@@ -1487,7 +1513,7 @@ useEffect(() => {
                             Minimum percentage: {item.minimum_percentage}%
                           </p>
                           <p className="result-muted">
-                            Income limit: ₹{Number(item.income_limit).toLocaleString("en-IN")}
+                            Income limit: â‚¹{Number(item.income_limit).toLocaleString("en-IN")}
                           </p>
                         </div>
                       ))}
@@ -1510,7 +1536,7 @@ useEffect(() => {
           <section className="students-page admin-page">
             <div className="page-heading">
               <div>
-                <p className="eyebrow">ADMINISTRATION · SYSTEM OVERVIEW</p>
+                <p className="eyebrow">ADMINISTRATION Â· SYSTEM OVERVIEW</p>
                 <h1>Admin Dashboard</h1>
                 <p className="subheading">Review registered students, academic coverage, ML profiles and mentor support activity.</p>
               </div>
@@ -1592,10 +1618,10 @@ useEffect(() => {
                           <tr key={student.student_id}>
                             <td><strong>{student.student_id}</strong></td>
                             <td>{student.student_name}</td>
-                            <td>{student.department || "—"}</td>
-                            <td>{student.semester ?? "—"}</td>
-                            <td><span className={`faculty-status ${student.predicted_outcome === "Dropout" ? "pending" : "available"}`}>{student.predicted_outcome || "—"}</span></td>
-                            <td>{student.probabilities?.Dropout == null ? "—" : `${Number(student.probabilities.Dropout).toFixed(2)}%`}</td>
+                            <td>{student.department || "â€”"}</td>
+                            <td>{student.semester ?? "â€”"}</td>
+                            <td><span className={`faculty-status ${student.predicted_outcome === "Dropout" ? "pending" : "available"}`}>{student.predicted_outcome || "â€”"}</span></td>
+                            <td>{student.probabilities?.Dropout == null ? "â€”" : `${Number(student.probabilities.Dropout).toFixed(2)}%`}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1641,7 +1667,7 @@ useEffect(() => {
                             <tr key={student.id}>
                               <td><strong>{student.name}</strong><br /><small>{student.student_id}</small></td>
                               <td>{student.department}</td><td>{student.semester}</td>
-                              <td>{student.attendance == null && student.internal_marks == null && student.backlogs == null ? "Not available" : `${student.attendance ?? "—"}% · ${student.internal_marks ?? "—"} marks · ${student.backlogs ?? "—"} backlogs`}</td>
+                              <td>{student.attendance == null && student.internal_marks == null && student.backlogs == null ? "Not available" : `${student.attendance ?? "â€”"}% Â· ${student.internal_marks ?? "â€”"} marks Â· ${student.backlogs ?? "â€”"} backlogs`}</td>
                               <td><span className={`faculty-status ${student.ml_profile_available ? "available" : "missing"}`}>{student.ml_profile_available ? "Available" : "Not saved"}</span></td>
                               <td>{student.open_mentor_notes || 0}</td>
                             </tr>
@@ -1665,7 +1691,7 @@ useEffect(() => {
                       {[...adminMentorNotes].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 5).map((note) => (
                         <div className="faculty-note-card" key={note.id}>
                           <div className="faculty-note-heading">
-                            <div><strong>{note.faculty_name || "Faculty Mentor"}</strong><small>Created: {note.created_at ? new Date(note.created_at).toLocaleString() : "—"}</small></div>
+                            <div><strong>{note.faculty_name || "Faculty Mentor"}</strong><small>Created: {note.created_at ? new Date(note.created_at).toLocaleString() : "â€”"}</small></div>
                             <span className={`faculty-status ${note.status === "Completed" ? "available" : "pending"}`}>{note.status || "Pending"}</span>
                           </div>
                           <p>{note.note}</p>
@@ -2124,7 +2150,7 @@ useEffect(() => {
           <section className="students-page risk-page">
             <div className="page-heading">
               <div>
-                <p className="eyebrow">MACHINE LEARNING · EXPLAINABLE AI</p>
+                <p className="eyebrow">MACHINE LEARNING Â· EXPLAINABLE AI</p>
                 <h1>AI Risk Analysis</h1>
                 <p className="subheading">
                   Review a model-generated academic outcome estimate and the features influencing it.
@@ -2230,7 +2256,7 @@ useEffect(() => {
                 <div className="student-table-panel shap-panel">
                   <div className="student-table-heading">
                     <div>
-                      <h2><Activity size={19} /> Explainable AI – SHAP</h2>
+                      <h2><Activity size={19} /> Explainable AI â€“ SHAP</h2>
                       <p>Features with the largest absolute contribution to the Dropout-class model output.</p>
                     </div>
                   </div>
@@ -2269,7 +2295,7 @@ useEffect(() => {
                 <div className="risk-notice">
                   <AlertCircle size={19} />
                   <div>
-                    <strong>Research prototype – use with care</strong>
+                    <strong>Research prototype â€“ use with care</strong>
                     <p>{riskPrediction.notice || "This estimate is based on a historical Portuguese higher-education dataset and has not been validated for Indian students. It must not be used for high-stakes decisions."}</p>
                     <p>A faculty mentor should review the context and discuss appropriate support with the student. This prediction is not a final judgement.</p>
                   </div>
@@ -2284,7 +2310,7 @@ useEffect(() => {
           <section className="students-page faculty-page">
             <div className="page-heading">
               <div>
-                <p className="eyebrow">FACULTY · STUDENT SUPPORT</p>
+                <p className="eyebrow">FACULTY Â· STUDENT SUPPORT</p>
                 <h1>Faculty Dashboard</h1>
                 <p className="subheading">Review academic context and record supportive mentor follow-ups.</p>
               </div>
@@ -2331,11 +2357,11 @@ useEffect(() => {
                           <td><strong>{student.name}</strong><br /><small>{student.student_id}</small></td>
                           <td>{student.department}</td>
                           <td>{student.semester}</td>
-                          <td>{student.attendance == null ? "—" : `${student.attendance}%`}</td>
-                          <td>{student.internal_marks == null ? "—" : student.internal_marks}</td>
-                          <td>{student.backlogs == null ? "—" : student.backlogs}</td>
+                          <td>{student.attendance == null ? "â€”" : `${student.attendance}%`}</td>
+                          <td>{student.internal_marks == null ? "â€”" : student.internal_marks}</td>
+                          <td>{student.backlogs == null ? "â€”" : student.backlogs}</td>
                           <td><span className={`faculty-status ${student.ml_profile_available ? "available" : "missing"}`}>{student.ml_profile_available ? "Available" : "Not saved"}</span></td>
-                          <td>{batchPrediction ? <span className={`faculty-status ${batchPrediction.predicted_outcome === "Dropout" ? "pending" : "available"}`}>{batchPrediction.predicted_outcome}</span> : "—"}</td>
+                          <td>{batchPrediction ? <span className={`faculty-status ${batchPrediction.predicted_outcome === "Dropout" ? "pending" : "available"}`}>{batchPrediction.predicted_outcome}</span> : "â€”"}</td>
                           <td>{student.open_mentor_notes}</td>
                           <td><button className="edit-student-btn" onClick={() => setFacultySelectedId(String(student.id))}>View</button></td>
                         </tr>
@@ -2362,7 +2388,7 @@ useEffect(() => {
             {facultyOverview && (
               <>
                 <div className="student-table-panel">
-                  <div className="student-table-heading"><div><h2>{facultyOverview.student.name}</h2><p>{facultyOverview.student.student_id} · {facultyOverview.student.department} · Semester {facultyOverview.student.semester}</p></div><button className="edit-student-btn" onClick={downloadStudentReport} disabled={reportLoading}><FileDown size={15} /> {reportLoading ? "Generating..." : "Download PDF Report"}</button></div>
+                  <div className="student-table-heading"><div><h2>{facultyOverview.student.name}</h2><p>{facultyOverview.student.student_id} Â· {facultyOverview.student.department} Â· Semester {facultyOverview.student.semester}</p></div><button className="edit-student-btn" onClick={downloadStudentReport} disabled={reportLoading}><FileDown size={15} /> {reportLoading ? "Generating..." : "Download PDF Report"}</button></div>
                   <div className="table-scroll">
                     <table className="students-table">
                       <thead><tr><th>Semester</th><th>Attendance</th><th>Internal Marks</th><th>Backlogs</th></tr></thead>
@@ -2401,7 +2427,7 @@ useEffect(() => {
                     <div className="faculty-note-list">
                       {facultyNotes.map((note) => (
                         <div className="faculty-note-card" key={note.id}>
-                          <div className="faculty-note-heading"><div><strong>{note.faculty_name}</strong><small>Created: {note.created_at ? new Date(note.created_at).toLocaleString() : "—"}</small></div><span className={`faculty-status ${note.status === "Completed" ? "available" : "pending"}`}>{note.status}</span></div>
+                          <div className="faculty-note-heading"><div><strong>{note.faculty_name}</strong><small>Created: {note.created_at ? new Date(note.created_at).toLocaleString() : "â€”"}</small></div><span className={`faculty-status ${note.status === "Completed" ? "available" : "pending"}`}>{note.status}</span></div>
                           <p>{note.note}</p>
                           <div className="faculty-note-footer"><small><CalendarDays size={14} /> Follow-up: {note.follow_up_date || "Not scheduled"}</small>
                             <label>Update status
@@ -2608,7 +2634,7 @@ useEffect(() => {
               <p><strong>Organization:</strong> {item.organization || "Not specified"}</p>
               <p><strong>Location:</strong> {item.location || "See official notice"}</p>
               <p><strong>Application deadline:</strong> {item.deadline || "Check official portal"}</p>
-              <p><strong>Internship period:</strong> {item.start_date || "Not specified"} – {item.end_date || "Not specified"}</p>
+              <p><strong>Internship period:</strong> {item.start_date || "Not specified"} â€“ {item.end_date || "Not specified"}</p>
               <p><strong>Stipend:</strong> {item.stipend || "Not specified in the notice"}</p>
               <p><strong>Eligibility:</strong> {item.eligibility || "Refer to official notification"}</p>
 
@@ -2618,18 +2644,18 @@ useEffect(() => {
 
               <p className="source-note">
                 Source: {item.source_name || "Official source"}
-                {item.source_checked_on ? ` · Checked ${item.source_checked_on}` : ""}
+                {item.source_checked_on ? ` Â· Checked ${item.source_checked_on}` : ""}
               </p>
 
               <div className="action-row">
                 {(item.apply_url || item.source_url) && (
                   <a href={item.apply_url || item.source_url} target="_blank" rel="noreferrer">
-                    Apply / Official portal ↗
+                    Apply / Official portal â†—
                   </a>
                 )}
                 {item.source_document && (
                   <a href={item.source_document} target="_blank" rel="noreferrer">
-                    Official notice ↗
+                    Official notice â†—
                   </a>
                 )}
                 {auth?.role === "student" && (
@@ -2669,7 +2695,7 @@ useEffect(() => {
           <section className="students-page career-page">
             <div className="page-heading">
               <div>
-                <p className="eyebrow">AI CAREER AGENT · SKILL GAP ANALYSIS</p>
+                <p className="eyebrow">AI CAREER AGENT Â· SKILL GAP ANALYSIS</p>
                 <h1>Career Guidance</h1>
                 <p className="subheading">Explore skill gaps and practical next steps for a selected career direction.</p>
               </div>
@@ -2794,18 +2820,18 @@ useEffect(() => {
 
                 <p className="source-note">
                   Source: {item.source_name || "Official source"}
-                  {item.source_checked_on ? ` · Checked ${item.source_checked_on}` : ""}
+                  {item.source_checked_on ? ` Â· Checked ${item.source_checked_on}` : ""}
                 </p>
 
                 <div className="action-row">
                   {officialUrl && (
                     <a href={officialUrl} target="_blank" rel="noreferrer">
-                      Official application portal ↗
+                      Official application portal â†—
                     </a>
                   )}
                   {item.source_document && (
                     <a href={item.source_document} target="_blank" rel="noreferrer">
-                      Scheme guidelines ↗
+                      Scheme guidelines â†—
                     </a>
                   )}
                   {auth?.role === "student" && (
@@ -2969,7 +2995,7 @@ useEffect(() => {
           <section className="students-page action-plan-page">
             <div className="page-heading">
               <div>
-                <p className="eyebrow">PERSONALIZED STUDENT SUPPORT · ACTION TRACKER</p>
+                <p className="eyebrow">PERSONALIZED STUDENT SUPPORT Â· ACTION TRACKER</p>
                 <h1>Student Success Plan</h1>
                 <p className="subheading">Turn academic signals into practical next steps and track progress with faculty support.</p>
               </div>
@@ -2985,7 +3011,7 @@ useEffect(() => {
                   <select value={actionStudentId} onChange={(e) => setActionStudentId(e.target.value)} aria-label="Select student">
                     <option value="">Select a student</option>
                     {students.map((student) => (
-                      <option key={student.id} value={student.id}>{student.name} · {student.student_id}</option>
+                      <option key={student.id} value={student.id}>{student.name} Â· {student.student_id}</option>
                     ))}
                   </select>
                   <button className="primary-button" onClick={generateStudentActionPlan} disabled={!actionStudentId || actionGenerating}>
@@ -3008,7 +3034,7 @@ useEffect(() => {
             {selectedActionStudent && (
               <div className="action-student-strip">
                 <div className="action-student-avatar">{selectedActionStudent.name?.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</div>
-                <div><strong>{selectedActionStudent.name}</strong><span>{selectedActionStudent.student_id} · {selectedActionStudent.department} · Semester {selectedActionStudent.semester}</span></div>
+                <div><strong>{selectedActionStudent.name}</strong><span>{selectedActionStudent.student_id} Â· {selectedActionStudent.department} Â· Semester {selectedActionStudent.semester}</span></div>
                 <span className="action-live-pill"><span></span> Student profile selected</span>
               </div>
             )}
@@ -3027,7 +3053,7 @@ useEffect(() => {
                 <div className="action-plan-layout">
                   <div className="student-table-panel action-task-panel">
                     <div className="student-table-heading">
-                      <div><h2><ClipboardCheck size={19} /> Your action roadmap</h2><p>{currentActionPlan.title} · Plan #{currentActionPlan.plan_id}</p></div>
+                      <div><h2><ClipboardCheck size={19} /> Your action roadmap</h2><p>{currentActionPlan.title} Â· Plan #{currentActionPlan.plan_id}</p></div>
                       <span className="action-count-pill">{completedActionTasks}/{actionTasks.length} done</span>
                     </div>
                     <div className="action-large-progress"><div><span>Overall completion</span><strong>{actionProgress}%</strong></div><div className="action-progress-track"><div style={{ width: `${actionProgress}%` }} /></div></div>
@@ -3087,7 +3113,7 @@ useEffect(() => {
           <section className="students-page alerts-page">
             <div className="page-heading">
               <div>
-                <p className="eyebrow">STUDENT SUPPORT · EARLY FOLLOW-UP</p>
+                <p className="eyebrow">STUDENT SUPPORT Â· EARLY FOLLOW-UP</p>
                 <h1>Academic Alerts</h1>
                 <p className="subheading">Review students who may benefit from timely academic support.</p>
               </div>
@@ -3138,7 +3164,7 @@ useEffect(() => {
                         <div>
                           <span className="alerts-type">{alert.type}</span>
                           <h3>{alert.student.name}</h3>
-                          <p className="alerts-student-meta">{alert.student.student_id} · {alert.student.department} · Semester {alert.student.semester}</p>
+                          <p className="alerts-student-meta">{alert.student.student_id} Â· {alert.student.department} Â· Semester {alert.student.semester}</p>
                         </div>
                         <span className="alerts-status">{alert.level}</span>
                       </div>
@@ -3189,10 +3215,11 @@ useEffect(() => {
           </section>
         )}
 
-        <footer>© 2026 EduGuard AI · Student Success & Career Guidance Platform</footer>
+        <footer>Â© 2026 EduGuard AI Â· Student Success & Career Guidance Platform</footer>
       </main>
     </div>
   );
 }
 
 export default App;
+
