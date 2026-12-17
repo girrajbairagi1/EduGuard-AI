@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+﻿from fastapi import FastAPI
 from sqlalchemy import text
 from backend.database import engine
 from backend.routes.student_routes import router as student_router
@@ -19,6 +19,7 @@ from backend.routes.user_routes import router as user_router
 from backend.routes.opportunities_routes import router as opportunities_router
 from backend.routes.student_services_routes import router as student_services_router
 from backend.routes.student_portal_routes import router as student_portal_router
+from backend.routes.anonymous_support_routes import router as anonymous_support_router
 
 app = FastAPI(
     title="EduGuard AI",
@@ -29,6 +30,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
         "http://127.0.0.1:5173",
         "http://localhost:4173",
         "http://127.0.0.1:4173",
@@ -54,6 +57,7 @@ app.include_router(user_router)
 app.include_router(opportunities_router)
 app.include_router(student_services_router)
 app.include_router(student_portal_router)
+app.include_router(anonymous_support_router)
 
 
 @app.get("/")
@@ -74,3 +78,7 @@ def health_check():
 
     except Exception as e:
         return {"status": "Unhealthy", "database": "Disconnected", "error": str(e)}
+
+
+
+

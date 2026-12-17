@@ -45,3 +45,13 @@ integration_context.txt
 # ML datasets and generated analysis
 ml/dataset/
 ml/models/*.csv
+
+# Local editor settings
+.vscode/
+
+# Temporary backups and patch files
+*.backup
+*.bak
+*.backup-*
+*.student-name-backup
+*.photo-backup

@@ -1,5 +1,5 @@
 ﻿
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import {
   ShieldCheck, LayoutDashboard, GraduationCap, BrainCircuit,
@@ -7,12 +7,14 @@ import {
   Activity, TrendingUp, ArrowUpRight, Sparkles,
   BookOpen, LoaderCircle, AlertCircle, CheckCircle2,
   Users, UserPlus, Pencil, Trash2, X, RefreshCw, ClipboardList, CalendarDays, Send,
+  Camera, Upload, UserRound,
   Target, Circle, ClipboardCheck, FileDown, MessageCircle
 } from "lucide-react";
 import "./App.css";
 import "./Copilot.css";
 import "./Alerts.css";
 import StudentPortal from "./StudentPortal";
+import ConfidentialSupportDesk from "./ConfidentialSupportDesk";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
@@ -30,24 +32,118 @@ axios.interceptors.request.use((config) => {
   return config;
 });
 
-function LoginPage({ onLogin }) {
+function WelcomePage({ onSelectRole }) {
+  const roles = [
+    { id: "student", title: "Student", subtitle: "Learning & opportunities", icon: GraduationCap },
+    { id: "faculty", title: "Faculty", subtitle: "Mentoring & student support", icon: Users },
+    { id: "admin", title: "Admin", subtitle: "Platform management", icon: ShieldCheck }
+  ];
+
+  return (
+    <div className="eg-welcome">
+      <style>{`
+        @keyframes egDrop {
+          0% { opacity: 0; transform: translateY(-90px); }
+          70% { opacity: 1; transform: translateY(10px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes egFade {
+          from { opacity: 0; transform: translateY(22px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes egGlow {
+          0%,100% { opacity: .35; transform: scale(1); }
+          50% { opacity: .65; transform: scale(1.12); }
+        }
+        .eg-welcome {
+          min-height: 100vh; box-sizing: border-box; overflow: hidden;
+          padding: 28px 22px 40px; color: white;
+          background: radial-gradient(ellipse at 50% 20%, #203f70 0%, #101d35 48%, #080f1e 100%);
+          font-family: Inter, system-ui, sans-serif; position: relative;
+          display: flex; flex-direction: column; align-items: center;
+        }
+        .eg-welcome:before {
+          content: ""; position: absolute; width: 420px; height: 420px;
+          border-radius: 50%; background: #2563eb; filter: blur(110px);
+          opacity: .22; top: 8%; left: calc(50% - 210px);
+          animation: egGlow 6s ease-in-out infinite;
+        }
+        .eg-brand { width: 100%; max-width: 1050px; display: flex; align-items: center; gap: 12px; z-index: 1; }
+        .eg-brand-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: #31568a; }
+        .eg-hero { text-align: center; margin: clamp(65px, 12vh, 115px) 0 44px; z-index: 1; }
+        .eg-welcome-small { font-size: clamp(22px, 4vw, 34px); color: #dbeafe; margin: 0 0 8px; animation: egDrop .9s cubic-bezier(.2,.8,.2,1) both; }
+        .eg-welcome-title { font-size: clamp(42px, 8vw, 76px); line-height: 1.08; letter-spacing: -2.5px; font-weight: 850; margin: 0; background: linear-gradient(90deg,#fff,#9cc8ff,#fff); background-clip: text; -webkit-background-clip: text; color: transparent; animation: egDrop 1.1s .18s cubic-bezier(.2,.8,.2,1) both; }
+        .eg-tagline { color: #c3d5ee; font-size: clamp(14px,2vw,18px); margin-top: 20px; animation: egFade .8s .65s both; }
+        .eg-choose { z-index: 1; text-align: center; width: 100%; max-width: 900px; animation: egFade .8s .9s both; }
+        .eg-choose h2 { font-size: 21px; margin: 0 0 22px; color: #f1f5f9; }
+        .eg-role-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+        .eg-role-card { color: white; text-align: left; cursor: pointer; padding: 25px 22px; border: 1px solid #456184; border-radius: 20px; background: linear-gradient(145deg,rgba(37,65,101,.88),rgba(20,37,62,.9)); transition: transform .25s,border-color .25s,background .25s; animation: egFade .7s both; }
+        .eg-role-card:nth-child(2) { animation-delay: 1.05s; }
+        .eg-role-card:nth-child(3) { animation-delay: 1.2s; }
+        .eg-role-card:hover { transform: translateY(-7px); border-color: #8fc5ff; background: linear-gradient(145deg,#294f7d,#172d4c); }
+        .eg-role-icon { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 15px; background: #315782; color: #b9dcff; margin-bottom: 20px; }
+        .eg-role-card h3 { font-size: 21px; margin: 0 0 7px; }
+        .eg-role-card p { color: #bdcde1; font-size: 13px; margin: 0; }
+        .eg-role-arrow { display: flex; justify-content: flex-end; color: #9cc8ff; margin-top: 20px; }
+        .eg-footer { z-index: 1; margin-top: 55px; color: #8198b7; font-size: 11px; letter-spacing: 2px; text-align: center; }
+        @media(max-width:650px) {
+          .eg-welcome { padding: 22px 16px 30px; }
+          .eg-hero { margin-top: 75px; }
+          .eg-role-grid { grid-template-columns: 1fr; gap: 12px; max-width: 420px; margin: auto; }
+          .eg-role-card { padding: 17px; display: grid; grid-template-columns: 52px 1fr 20px; align-items: center; gap: 14px; }
+          .eg-role-icon { margin: 0; }
+          .eg-role-card h3 { font-size: 18px; }
+          .eg-role-card p { font-size: 12px; }
+          .eg-role-arrow { margin: 0; }
+          .eg-footer { margin-top: 35px; }
+        }
+      `}</style>
+
+      <div className="eg-brand">
+        <div className="eg-brand-icon"><GraduationCap size={26} /></div>
+        <div>
+          <div style={{ fontWeight: 850, letterSpacing: 1.3, fontSize: 17 }}>EDUGUARD AI</div>
+          <div style={{ color: "#a9c1df", fontSize: 10, letterSpacing: 2 }}>STUDENT SUCCESS PLATFORM</div>
+        </div>
+      </div>
+
+      <section className="eg-hero">
+        <p className="eg-welcome-small">Welcome to</p>
+        <h1 className="eg-welcome-title">EduGuard AI</h1>
+        <p className="eg-tagline">Empowering Students. Enabling Success.</p>
+      </section>
+
+      <section className="eg-choose">
+        <h2>Choose your portal</h2>
+        <div className="eg-role-grid">
+          {roles.map((role) => {
+            const Icon = role.icon;
+            return (
+              <button type="button" className="eg-role-card" key={role.id}
+                onClick={() => onSelectRole(role.id)}>
+                <div className="eg-role-icon"><Icon size={27} /></div>
+                <div>
+                  <h3>{role.title}</h3>
+                  <p>{role.subtitle}</p>
+                </div>
+                <div className="eg-role-arrow"><ArrowUpRight size={20} /></div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="eg-footer">INTELLIGENT SUPPORT • BETTER FUTURES</div>
+    </div>
+  );
+}
+
+function LoginPage({ onLogin, selectedRole, onBack }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [serverStatus, setServerStatus] = useState("Connecting to server...");
-
-  useEffect(() => {
-    let active = true;
-    axios.get(`${API}/docs`, { timeout: 90000 })
-      .then(() => {
-        if (active) setServerStatus("Server connected. You can sign in.");
-      })
-      .catch(() => {
-        if (active) setServerStatus("Server is waking up. Please wait before signing in.");
-      });
-    return () => { active = false; };
-  }, []);
+  const roleNames = { student: "Student", faculty: "Faculty", admin: "Administrator" };
 
   const submitLogin = async (event) => {
     event.preventDefault();
@@ -57,25 +153,35 @@ function LoginPage({ onLogin }) {
       const formData = new URLSearchParams();
       formData.append("username", email.trim());
       formData.append("password", password);
+
       const response = await axios.post(`${API}/auth/login`, formData, {
-        headers: { "Content-Type": "application/x-www-form-urlencoded" }, timeout: 90000
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        timeout: 90000
       });
+
       const authData = {
         ...response.data.user,
         access_token: response.data.access_token,
         token_type: response.data.token_type || "bearer"
       };
+
       if (!authData.access_token || !authData.role) {
         throw new Error("Login response did not contain a token and user role.");
       }
+
+      if (String(authData.role).toLowerCase() !== selectedRole) {
+        setError(`This account belongs to ${roleNames[String(authData.role).toLowerCase()] || authData.role}. Please select the correct portal.`);
+        return;
+      }
+
       sessionStorage.setItem("eduguard_auth", JSON.stringify(authData));
       onLogin(authData);
     } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        err.message ||
-        "Login failed. Check your email, password and backend."
-      );
+      if (err.code === "ECONNABORTED") {
+        setError("Server is taking longer than expected to respond. Please try again in a moment.");
+      } else {
+        setError(err.response?.data?.detail || err.message || "Login failed. Please check your details.");
+      }
     } finally {
       setLoading(false);
     }
@@ -83,66 +189,69 @@ function LoginPage({ onLogin }) {
 
   return (
     <div style={{
-      minHeight: "100vh", display: "grid", placeItems: "center",
-      padding: "24px", background: "linear-gradient(135deg, #eef2ff 0%, #f8fafc 55%, #ecfeff 100%)",
-      fontFamily: "Inter, system-ui, sans-serif"
+      minHeight: "100vh", display: "grid", placeItems: "center", padding: 22,
+      boxSizing: "border-box",
+      background: "radial-gradient(circle at top,#263f68,#101d35 55%,#080f1e)",
+      fontFamily: "Inter,system-ui,sans-serif"
     }}>
       <div style={{
-        width: "100%", maxWidth: "430px", background: "#ffffff",
-        border: "1px solid #e2e8f0", borderRadius: "22px",
-        padding: "34px", boxShadow: "0 24px 70px rgba(15, 23, 42, 0.10)"
+        width: "100%", maxWidth: 430, boxSizing: "border-box",
+        background: "#fff", border: "1px solid #dbe5f1", borderRadius: 22,
+        padding: 32, boxShadow: "0 25px 80px rgba(0,0,0,.28)"
       }}>
+        <button type="button" onClick={onBack} style={{
+          border: 0, background: "transparent", color: "#315b8d",
+          cursor: "pointer", padding: 0, marginBottom: 24, fontWeight: 700
+        }}>← Back to portals</button>
+
         <div style={{
-          width: "54px", height: "54px", borderRadius: "16px",
-          display: "grid", placeItems: "center", color: "#ffffff",
-          background: "#4338ca", marginBottom: "22px"
+          width: 54, height: 54, borderRadius: 16, display: "grid",
+          placeItems: "center", color: "#fff", background: "#315b8d", marginBottom: 20
         }}>
-          <ShieldCheck size={29} />
+          {selectedRole === "student" ? <GraduationCap size={28} /> :
+           selectedRole === "faculty" ? <Users size={28} /> : <ShieldCheck size={28} />}
         </div>
-        <p style={{ margin: "0 0 8px", color: "#4f46e5", fontSize: "12px", fontWeight: 800, letterSpacing: "1.5px" }}>
-          SECURE ACCESS
+
+        <p style={{ margin: "0 0 8px", color: "#315b8d", fontSize: 12, fontWeight: 800, letterSpacing: 1.5 }}>
+          {roleNames[selectedRole]?.toUpperCase()} PORTAL
         </p>
-        <h1 style={{ margin: "0", color: "#0f172a", fontSize: "29px" }}>Welcome to EduGuard AI</h1>
-        <p style={{ margin: "10px 0 26px", color: "#64748b", lineHeight: 1.6 }}>
-          Sign in with your administrator or faculty account.
+        <h1 style={{ margin: 0, color: "#102039", fontSize: 28 }}>Welcome back</h1>
+        <p style={{ margin: "10px 0 25px", color: "#64748b", lineHeight: 1.6 }}>
+          Sign in to continue to your EduGuard AI {roleNames[selectedRole]} account.
         </p>
+
         <form onSubmit={submitLogin}>
-          <label style={{ display: "block", color: "#334155", fontSize: "13px", fontWeight: 700, marginBottom: "7px" }}>
-            Email address
-          </label>
-          <input
-            type="email" autoComplete="username" required value={email}
+          <label style={{ display: "block", color: "#334155", fontSize: 13, fontWeight: 700, marginBottom: 7 }}>Email address</label>
+          <input type="email" autoComplete="username" required value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="name@example.com"
-            style={{ boxSizing: "border-box", width: "100%", padding: "13px 14px", border: "1px solid #cbd5e1", borderRadius: "10px", marginBottom: "17px", fontSize: "14px" }}
-          />
-          <label style={{ display: "block", color: "#334155", fontSize: "13px", fontWeight: 700, marginBottom: "7px" }}>
-            Password
-          </label>
-          <input
-            type="password" autoComplete="current-password" required value={password}
+            style={{ boxSizing: "border-box", width: "100%", padding: 13, border: "1px solid #cbd5e1", borderRadius: 10, marginBottom: 17, fontSize: 14 }} />
+
+          <label style={{ display: "block", color: "#334155", fontSize: 13, fontWeight: 700, marginBottom: 7 }}>Password</label>
+          <input type="password" autoComplete="current-password" required value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Enter your password"
-            style={{ boxSizing: "border-box", width: "100%", padding: "13px 14px", border: "1px solid #cbd5e1", borderRadius: "10px", marginBottom: "18px", fontSize: "14px" }}
-          />
-          {error && <div role="alert" style={{ background: "#fef2f2", color: "#b91c1c", border: "1px solid #fecaca", borderRadius: "9px", padding: "11px 12px", fontSize: "13px", marginBottom: "16px" }}>{error}</div>}
+            style={{ boxSizing: "border-box", width: "100%", padding: 13, border: "1px solid #cbd5e1", borderRadius: 10, marginBottom: 18, fontSize: 14 }} />
+
+          {error && <div role="alert" style={{ background: "#fef2f2", color: "#b91c1c", border: "1px solid #fecaca", borderRadius: 9, padding: 11, fontSize: 13, marginBottom: 16 }}>{error}</div>}
+
           <button type="submit" disabled={loading} style={{
-            width: "100%", padding: "14px", border: 0, borderRadius: "10px",
-            background: loading ? "#818cf8" : "#4338ca", color: "#ffffff",
-            fontSize: "15px", fontWeight: 750, cursor: loading ? "wait" : "pointer"
+            width: "100%", padding: 14, border: 0, borderRadius: 10,
+            background: loading ? "#8299b8" : "#244c7b", color: "#fff",
+            fontSize: 15, fontWeight: 750, cursor: loading ? "wait" : "pointer"
           }}>
-            {loading ? "Signing in..." : "Sign in securely"}
+            {loading ? "Connecting securely..." : "Sign in securely"}
           </button>
         </form>
-        <p style={{ margin: "20px 0 0", color: "#94a3b8", fontSize: "11px", lineHeight: 1.5 }}>
-          Access is restricted to authorised EduGuard AI administrators and faculty.
+        <p style={{ margin: "20px 0 0", color: "#94a3b8", fontSize: 11, lineHeight: 1.5 }}>
+          Secure access for authorised EduGuard AI users.
         </p>
       </div>
     </div>
   );
 }
-
 function App() {
+  const [selectedRole, setSelectedRole] = useState("");
   const [activePage, setActivePage] = useState("Dashboard");
   const [menuOpen, setMenuOpen] = useState(false);
   const [auth, setAuth] = useState(() => {
@@ -206,6 +315,23 @@ function App() {
   };
 
   const [studentForm, setStudentForm] = useState(emptyStudent);
+  const [studentPhotoFile, setStudentPhotoFile] = useState(null);
+  const [studentPhotoPreview, setStudentPhotoPreview] = useState("");
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const videoRef = useRef(null);
+  const cameraStreamRef = useRef(null);
+
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && cameraStreamRef.current) {
+      videoRef.current.srcObject = cameraStreamRef.current;
+    }
+  }, [cameraOpen]);
+
+  useEffect(() => {
+    return () => {
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
 
   // Academic Performance
   const [selectedStudentId, setSelectedStudentId] = useState("");
@@ -287,6 +413,7 @@ const [applicationReviewSaving, setApplicationReviewSaving] = useState(null);
   const [scholarshipError, setScholarshipError] = useState("");
   // Official opportunity catalogue
 const [officialInternships, setOfficialInternships] = useState([]);
+const [officialInternshipDirectories, setOfficialInternshipDirectories] = useState([]);
 const [officialScholarships, setOfficialScholarships] = useState([]);
 
 const [internshipCatalogueLoading, setInternshipCatalogueLoading] = useState(false);
@@ -753,13 +880,17 @@ const updateFacultyApplication = async (item, newStatus = item.status) => {
   };
 
   const scholarshipAnalysis = scholarshipResult?.scholarship_matches || {};
-  const fetchOfficialInternships = async () => {
+  const fetchOfficialInternships = async (keyword = "") => {
   setInternshipCatalogueLoading(true);
   setInternshipCatalogueError("");
 
   try {
-    const response = await axios.get(`${API}/opportunities/internships`);
+    const response = await axios.get(`${API}/opportunities/internships`, {
+      params: keyword.trim() ? { keyword: keyword.trim() } : {}
+    });
+
     setOfficialInternships(response.data?.internships || []);
+    setOfficialInternshipDirectories(response.data?.official_directories || []);
   } catch (err) {
     setInternshipCatalogueError(
       err.response?.data?.detail || "Could not load official internship listings."
@@ -769,13 +900,29 @@ const updateFacultyApplication = async (item, newStatus = item.status) => {
   }
 };
 
-const fetchOfficialScholarships = async () => {
+const fetchOfficialScholarships = async (keyword = "") => {
   setScholarshipCatalogueLoading(true);
   setScholarshipCatalogueError("");
 
   try {
-    const response = await axios.get(`${API}/opportunities/scholarships`);
-    setOfficialScholarships(response.data?.scholarships || []);
+    const response = await axios.get(`${API}/opportunities/scholarships`, {
+      params: keyword.trim() ? { keyword: keyword.trim() } : {}
+    });
+
+    const records = response.data?.scholarships || [];
+    setOfficialScholarships(records.map((item) => ({
+      ...item,
+      title: item.title || item.name || item.scholarship_name || "",
+      category: item.category || (
+        Array.isArray(item.category_tags)
+          ? item.category_tags.join(", ")
+          : item.category_tags || ""
+      ),
+      eligibility: item.eligibility || item.eligibility_note || "",
+      deadline: item.deadline || item.application_deadline || "",
+      benefits: item.benefits || item.award_amount || "",
+      provider: item.provider || item.organization || item.source_name || ""
+    })));
   } catch (err) {
     setScholarshipCatalogueError(
       err.response?.data?.detail || "Could not load official scholarship listings."
@@ -784,6 +931,7 @@ const fetchOfficialScholarships = async () => {
     setScholarshipCatalogueLoading(false);
   }
 };
+
 const applyToOfficialOpportunity = async (item, type) => {
   const title = item.title || item.name || item.scholarship_name;
 
@@ -815,14 +963,18 @@ const applyToOfficialOpportunity = async (item, type) => {
   }
 };
 useEffect(() => {
-  if (activePage === "Internships") {
-    fetchOfficialInternships();
-  }
+  if (activePage !== "Internships" && activePage !== "Scholarships") return;
 
-  if (activePage === "Scholarships") {
-    fetchOfficialScholarships();
-  }
-}, [activePage]);
+  const timer = setTimeout(() => {
+    if (activePage === "Internships") {
+      fetchOfficialInternships(internshipSearch);
+    } else if (activePage === "Scholarships") {
+      fetchOfficialScholarships(scholarshipSearch);
+    }
+  }, 350);
+
+  return () => clearTimeout(timer);
+}, [activePage, internshipSearch, scholarshipSearch]);
 
 
   const analyzeStudent = async (e) => {
@@ -855,8 +1007,86 @@ useEffect(() => {
     }
   };
 
+  // Stop the camera and release browser camera access.
+  const stopStudentCamera = () => {
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+    cameraStreamRef.current = null;
+    setCameraOpen(false);
+  };
+
+  const clearStudentPhoto = () => {
+    stopStudentCamera();
+    setStudentPhotoFile(null);
+    setStudentPhotoPreview("");
+  };
+
+  const selectStudentPhoto = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setStudentError("Please choose a JPG, PNG or WebP image.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setStudentError("Photo size must be 5 MB or less.");
+      event.target.value = "";
+      return;
+    }
+
+    setStudentError("");
+    setStudentPhotoFile(file);
+    setStudentPhotoPreview(URL.createObjectURL(file));
+    stopStudentCamera();
+  };
+
+  const startStudentCamera = async () => {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Camera is unavailable in this browser. Use image upload instead.");
+      }
+      stopStudentCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false,
+      });
+      cameraStreamRef.current = stream;
+      setCameraOpen(true);
+    } catch (error) {
+      setStudentError(error.message || "Camera permission denied. You can upload a photo instead.");
+    }
+  };
+
+  const captureStudentPhoto = () => {
+    const video = videoRef.current;
+    if (!video?.videoWidth) {
+      setStudentError("Camera is not ready yet. Please wait a moment.");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setStudentError("Could not capture the photo. Please try again.");
+        return;
+      }
+      const file = new File([blob], "student-profile.jpg", { type: "image/jpeg" });
+      setStudentPhotoFile(file);
+      setStudentPhotoPreview(URL.createObjectURL(file));
+      setStudentError("");
+      stopStudentCamera();
+    }, "image/jpeg", 0.9);
+  };
+
   // Open add form
   const openAddForm = () => {
+    clearStudentPhoto();
     setStudentForm(emptyStudent);
     setEditingId(null);
     setStudentMessage("");
@@ -866,6 +1096,8 @@ useEffect(() => {
 
   // Open edit form
   const openEditForm = (student) => {
+    clearStudentPhoto();
+    setStudentPhotoPreview(student.photo_url || "");
     setStudentForm({
       student_id: student.student_id,
       name: student.name,
@@ -879,7 +1111,7 @@ useEffect(() => {
     setShowStudentForm(true);
   };
 
-  // Register or update student
+  // Register/update student, then upload the selected profile photo.
   const saveStudent = async (e) => {
     e.preventDefault();
     setStudentError("");
@@ -891,28 +1123,47 @@ useEffect(() => {
     };
 
     try {
+      let studentId = editingId;
+
       if (editingId) {
         const { student_id, ...updatePayload } = payload;
-
-        await axios.put(
-          `${API}/students/${editingId}`,
-          updatePayload
-        );
-
-        setStudentMessage("Student updated successfully.");
+        await axios.put(`${API}/students/${editingId}`, updatePayload);
       } else {
-        await axios.post(`${API}/students/register`, payload);
-        setStudentMessage("Student registered successfully.");
+        const response = await axios.post(`${API}/students/register`, payload);
+        studentId = response.data?.id;
+        if (!studentId) {
+          throw new Error("Student was saved, but the server did not return its ID.");
+        }
       }
 
+      if (studentPhotoFile) {
+        try {
+          const formData = new FormData();
+          formData.append("photo", studentPhotoFile);
+          await axios.post(`${API}/students/${studentId}/photo`, formData);
+        } catch (photoError) {
+          setEditingId(studentId);
+          setShowStudentForm(true);
+          setStudentError(
+            `Student record saved, but photo upload failed: ${
+              photoError.response?.data?.detail || photoError.message || "Please try again."
+            }`
+          );
+          await fetchStudents();
+          return;
+        }
+      }
+
+      setStudentMessage(editingId ? "Student updated successfully." : "Student registered successfully.");
       setShowStudentForm(false);
       setStudentForm(emptyStudent);
       setEditingId(null);
-
+      clearStudentPhoto();
       await fetchStudents();
     } catch (err) {
       setStudentError(
         err.response?.data?.detail ||
+        err.message ||
         "Student operation failed. Please try again."
       );
     }
@@ -946,7 +1197,7 @@ useEffect(() => {
 
     if (!message || copilotLoading) return;
 
-    if (!copilotStudentId) {
+    if (auth?.role !== "student" && !copilotStudentId) {
       setCopilotError("Please select a student first.");
       return;
     }
@@ -960,10 +1211,19 @@ useEffect(() => {
     setCopilotError("");
 
     try {
-      const response = await axios.post(`${API}/copilot/chat`, {
-        student_id: Number(copilotStudentId),
-        message
-      });
+      const payload = {
+        message,
+        history: copilotMessages.slice(-12).map(({ role, text }) => ({
+          role,
+          text
+        }))
+      };
+
+      if (auth?.role !== "student") {
+        payload.student_id = Number(copilotStudentId);
+      }
+
+      const response = await axios.post(`${API}/copilot/chat`, payload);
 
       setCopilotMessages((previous) => [
         ...previous,
@@ -1192,13 +1452,15 @@ useEffect(() => {
     { name: "AI Copilot", icon: MessageCircle },
     { name: "Academic Alerts", icon: Bell },
     { name: "Student Portal", icon: GraduationCap },
+    { name: "Confidential Inbox", icon: ShieldCheck },
+    { name: "Forwarded Support", icon: MessageCircle },
   ];
 
   // Admin-only pages are hidden from faculty accounts.
   const visibleNavItems =
   auth?.role === "student"
     ? navItems.filter((item) =>
-        ["Student Portal", "Internships", "Scholarships"].includes(item.name)
+        ["Student Portal", "AI Copilot", "Internships", "Scholarships"].includes(item.name)
       )
     : auth?.role === "admin"
       ? navItems
@@ -1210,8 +1472,10 @@ useEffect(() => {
         );
 
   if (!auth?.access_token) {
-  return <LoginPage onLogin={setAuth} />;
-}
+    return selectedRole
+      ? <LoginPage selectedRole={selectedRole} onBack={() => setSelectedRole("")} onLogin={setAuth} />
+      : <WelcomePage onSelectRole={setSelectedRole} />;
+  }
 
   return (
     <div className="app-shell">
@@ -1723,9 +1987,11 @@ useEffect(() => {
                 </p>
               </div>
 
-              <button className="add-student-btn" onClick={openAddForm}>
-                <UserPlus size={18} /> Add Student
-              </button>
+              {auth?.role === "admin" && (
+                <button className="add-student-btn" onClick={openAddForm}>
+                  <UserPlus size={18} /> Add Student
+                </button>
+              )}
             </div>
 
             <div className="student-summary">
@@ -1753,7 +2019,7 @@ useEffect(() => {
               </div>
             )}
 
-            {showStudentForm && (
+            {auth?.role === "admin" && showStudentForm && (
               <div className="student-form-panel">
                 <div className="student-form-heading">
                   <div>
@@ -1831,6 +2097,53 @@ useEffect(() => {
                     </label>
                   </div>
 
+
+                  <div className="student-photo-editor">
+                    <div className="student-photo-preview">
+                      {studentPhotoPreview ? (
+                        <img src={studentPhotoPreview} alt="Student profile preview" />
+                      ) : (
+                        <UserRound size={34} />
+                      )}
+                    </div>
+                    <div className="student-photo-controls">
+                      <strong>Student Profile Photo</strong>
+                      <p>Choose an image or capture a photo using the camera. JPG, PNG or WebP; maximum 5 MB.</p>
+                      <div className="student-photo-buttons">
+                        <label className="student-photo-action">
+                          <Upload size={16} /> Choose Photo
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={selectStudentPhoto}
+                          />
+                        </label>
+                        <button type="button" className="student-photo-action" onClick={startStudentCamera}>
+                          <Camera size={16} /> Open Camera
+                        </button>
+                        {studentPhotoPreview && (
+                          <button type="button" className="student-photo-clear" onClick={clearStudentPhoto}>
+                            Remove Preview
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {cameraOpen && (
+                    <div className="student-camera-panel">
+                      <video ref={videoRef} autoPlay playsInline muted />
+                      <div className="student-photo-buttons">
+                        <button type="button" className="add-student-btn" onClick={captureStudentPhoto}>
+                          <Camera size={16} /> Capture Photo
+                        </button>
+                        <button type="button" className="cancel-btn" onClick={stopStudentCamera}>
+                          Cancel Camera
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="student-form-actions">
                     <button type="button" className="cancel-btn" onClick={() => setShowStudentForm(false)}>
                       Cancel
@@ -1891,14 +2204,25 @@ useEffect(() => {
                         <th>Email</th>
                         <th>Department</th>
                         <th>Semester</th>
-                        <th>Actions</th>
+                        {auth?.role === "admin" && <th>Actions</th>}
                       </tr>
                     </thead>
                     <tbody>
                       {filteredStudents.map((student) => (
                         <tr key={student.id}>
                           <td><strong>{student.student_id}</strong></td>
-                          <td>{student.name}</td>
+                          <td>
+                            <div className="student-name-cell">
+                              {student.photo_url ? (
+                                <img src={student.photo_url} alt={`${student.name} profile`} />
+                              ) : (
+                                <span className="student-avatar-fallback">
+                                  {(student.name || "?").trim().split(/\\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
+                                </span>
+                              )}
+                              <strong>{student.name}</strong>
+                            </div>
+                          </td>
                           <td>{student.email}</td>
                           <td>{student.department}</td>
                           <td>
@@ -1906,24 +2230,26 @@ useEffect(() => {
                               Semester {student.semester}
                             </span>
                           </td>
-                          <td>
-                            <div className="student-actions">
-                              <button
-                                className="edit-student-btn"
-                                title="Edit student"
-                                onClick={() => openEditForm(student)}
-                              >
-                                <Pencil size={16} />
-                              </button>
-                              <button
-                                className="delete-student-btn"
-                                title="Delete student"
-                                onClick={() => deleteStudent(student.id, student.name)}
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </div>
-                          </td>
+                          {auth?.role === "admin" && (
+                            <td>
+                              <div className="student-actions">
+                                <button
+                                  className="edit-student-btn"
+                                  title="Edit student"
+                                  onClick={() => openEditForm(student)}
+                                >
+                                  <Pencil size={16} />
+                                </button>
+                                <button
+                                  className="delete-student-btn"
+                                  title="Delete student"
+                                  onClick={() => deleteStudent(student.id, student.name)}
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -2578,118 +2904,188 @@ useEffect(() => {
 
         {/* INTERNSHIP MATCHING PAGE */}
       {activePage === "Internships" && (
-  <section className="page-section">
-    <div className="page-heading">
-      <div>
-        <h2>Official Internship Opportunities</h2>
-        <p>Explore internships from official government and institutional sources.</p>
-      </div>
-      <button onClick={fetchOfficialInternships} disabled={internshipCatalogueLoading}>
-        <RefreshCw size={16} />
-        {internshipCatalogueLoading ? "Refreshing..." : "Refresh"}
-      </button>
-    </div>
+        <section className="page-section opportunity-dashboard internship-dashboard">
+          <div className="opportunity-hero">
+            <div>
+              <span className="opportunity-eyebrow">CAREER OPPORTUNITIES</span>
+              <h1>Internship Explorer</h1>
+              <p>Discover internship opportunities from official government and institutional sources.</p>
+            </div>
+            <button className="opportunity-refresh" onClick={fetchOfficialInternships} disabled={internshipCatalogueLoading}>
+              <RefreshCw size={16} className={internshipCatalogueLoading ? "spin" : ""} />
+              {internshipCatalogueLoading ? "Refreshing..." : "Refresh listings"}
+            </button>
+          </div>
 
-    <div className="form-card">
-      <label>Search internships</label>
-      <input
-        type="text"
-        value={internshipSearch}
-        onChange={(e) => setInternshipSearch(e.target.value)}
-        placeholder="Search by title, organization, location or discipline..."
-      />
-    </div>
+          <div className="opportunity-stats">
+            <div className="opportunity-stat">
+              <span>Available listings</span>
+              <strong>{officialInternships.length}</strong>
+              <small>Loaded from catalogue</small>
+            </div>
+            <div className="opportunity-stat">
+              <span>With stipend details</span>
+              <strong>{officialInternships.filter(x => x.stipend).length}</strong>
+              <small>Stipend mentioned in source</small>
+            </div>
+            <div className="opportunity-stat">
+              <span>Official links</span>
+              <strong>{officialInternships.filter(x => x.apply_url || x.source_url).length}</strong>
+              <small>Application or source portal</small>
+            </div>
+          </div>
 
-    {internshipCatalogueError && (
-      <div className="error-message">{internshipCatalogueError}</div>
-    )}
+          <div className="opportunity-search-panel">
+            <div>
+              <span className="opportunity-eyebrow">FIND YOUR NEXT OPPORTUNITY</span>
+              <h2>Search internships</h2>
+              <p>Search by role, organization, location, eligibility or discipline.</p>
+            </div>
+            <input
+              type="text"
+              value={internshipSearch}
+              onChange={(e) => setInternshipSearch(e.target.value)}
+              placeholder="e.g. Software Development, Python, Remote..."
+              aria-label="Search internships"
+            />
+          </div>
 
-    {internshipCatalogueLoading && <p>Loading official opportunities...</p>}
+          {internshipCatalogueError && <div className="error-message">{internshipCatalogueError}</div>}
+          {internshipCatalogueLoading && <div className="opportunity-empty">Loading official internship opportunities...</div>}
 
-    {!internshipCatalogueLoading && !internshipCatalogueError && (
-      <div className="opportunity-grid">
-        {officialInternships
-          .filter((item) =>
-            [
-              item.title,
-              item.organization,
-              item.location,
-              item.eligibility,
-              ...(Array.isArray(item.disciplines) ? item.disciplines : []),
-            ]
-              .filter(Boolean)
-              .join(" ")
-              .toLowerCase()
-              .includes(internshipSearch.toLowerCase())
-          )
-          .map((item) => (
-            <article className="form-card" key={item.id || item.opportunity_id || item.title}>
-              <div className="page-heading">
-                <h3>{item.title}</h3>
-                <span className="status-badge">
-                  {item.current_status || item.status || "Check official portal"}
-                </span>
+          {!internshipCatalogueLoading && !internshipCatalogueError && (
+            <>
+              <div className="opportunity-results-heading">
+                <div>
+                  <h2>Explore opportunities</h2>
+                  <p>{officialInternships.filter(item => [
+                    item.title, item.organization, item.location, item.eligibility,
+                    ...(Array.isArray(item.disciplines) ? item.disciplines : [])
+                  ].filter(Boolean).join(" ").toLowerCase().includes(internshipSearch.toLowerCase())).length} matching listings</p>
+                </div>
               </div>
 
-              <p><strong>Organization:</strong> {item.organization || "Not specified"}</p>
-              <p><strong>Location:</strong> {item.location || "See official notice"}</p>
-              <p><strong>Application deadline:</strong> {item.deadline || "Check official portal"}</p>
-              <p><strong>Internship period:</strong> {item.start_date || "Not specified"} â€“ {item.end_date || "Not specified"}</p>
-              <p><strong>Stipend:</strong> {item.stipend || "Not specified in the notice"}</p>
-              <p><strong>Eligibility:</strong> {item.eligibility || "Refer to official notification"}</p>
+              <div className="opportunity-grid redesigned-opportunity-grid">
+                {officialInternships
+                  .filter(item => [
+                    item.title, item.organization, item.location, item.eligibility,
+                    ...(Array.isArray(item.disciplines) ? item.disciplines : [])
+                  ].filter(Boolean).join(" ").toLowerCase().includes(internshipSearch.toLowerCase()))
+                  .map(item => (
+                    <article className="career-opportunity-card redesigned-opportunity-card" key={item.id || item.opportunity_id || item.title}>
+                      <div className="opportunity-card-topline">
+                        <span className="opportunity-type-label">INTERNSHIP</span>
+                        <span className="status-badge">{item.current_status || item.status || "Check official portal"}</span>
+                      </div>
 
-              {Array.isArray(item.disciplines) && item.disciplines.length > 0 && (
-                <p><strong>Relevant disciplines:</strong> {item.disciplines.join(", ")}</p>
-              )}
+                      <h3>{item.title || "Internship opportunity"}</h3>
+                      <p className="opportunity-organization">{item.organization || "Organization not specified"}</p>
 
-              <p className="source-note">
-                Source: {item.source_name || "Official source"}
-                {item.source_checked_on ? ` Â· Checked ${item.source_checked_on}` : ""}
-              </p>
+                      <div className="opportunity-detail-grid">
+                        <div><span>Location</span><strong>{item.location || "See official notice"}</strong></div>
+                        <div><span>Stipend</span><strong>{item.stipend || "Not specified"}</strong></div>
+                        <div><span>Start date</span><strong>{item.start_date || "Not specified"}</strong></div>
+                        <div><span>Deadline</span><strong>{item.deadline || "Check official portal"}</strong></div>
+                      </div>
 
-              <div className="action-row">
-                {(item.apply_url || item.source_url) && (
-                  <a href={item.apply_url || item.source_url} target="_blank" rel="noreferrer">
-                    Apply / Official portal â†—
-                  </a>
-                )}
-                {item.source_document && (
-                  <a href={item.source_document} target="_blank" rel="noreferrer">
-                    Official notice â†—
-                  </a>
-                )}
-                {auth?.role === "student" && (
-                 <button
-                type="button"
-               onClick={() => applyToOfficialOpportunity(item, "Internship")}
-               >
-                  <Send size={15} /> Apply / Track
-                </button>
-              )}
+                      <div className="opportunity-description">
+                        <strong>Eligibility</strong>
+                        <p>{item.eligibility || "Refer to the official notification for eligibility criteria."}</p>
+                      </div>
+
+                      {Array.isArray(item.disciplines) && item.disciplines.length > 0 && (
+                        <div className="opportunity-tags">
+                          {item.disciplines.map((discipline, i) => <span key={`${discipline}-${i}`}>{discipline}</span>)}
+                        </div>
+                      )}
+
+                      <div className="opportunity-source">
+                        <span>Source: {item.source_name || "Official source"}</span>
+                        {item.source_checked_on && <span>Checked: {item.source_checked_on}</span>}
+                      </div>
+
+                      <div className="opportunity-card-actions">
+                        {(item.apply_url || item.source_url) && (
+                          <a href={item.apply_url || item.source_url} target="_blank" rel="noreferrer">Official portal ↗</a>
+                        )}
+                        {item.source_document && (
+                          <a href={item.source_document} target="_blank" rel="noreferrer">View notice ↗</a>
+                        )}
+                        {auth?.role === "student" && (
+                          <button type="button" onClick={() => applyToOfficialOpportunity(item, "Internship")}>
+                            <Send size={15} /> Apply / Track
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  ))}
               </div>
-            </article>
-          ))}
 
-        {officialInternships.filter((item) =>
-          [
-            item.title,
-            item.organization,
-            item.location,
-            item.eligibility,
-            ...(Array.isArray(item.disciplines) ? item.disciplines : []),
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase()
-            .includes(internshipSearch.toLowerCase())
-        ).length === 0 && (
-          <p>No matching internships found. Try another search.</p>
-        )}
-      </div>
-    )}
-  </section>
-)}
+              {/* OFFICIAL INTERNSHIP DISCOVERY PORTALS */}
+              {officialInternshipDirectories.filter(item => [
+                item.name, item.description, item.source_name, item.status
+              ].filter(Boolean).join(" ").toLowerCase().includes(internshipSearch.toLowerCase())).length > 0 && (
+                <div className="official-directory-section">
+                  <div className="opportunity-results-heading">
+                    <div>
+                      <h2>Official internship portals</h2>
+                      <p>Explore government and national internship discovery platforms.</p>
+                    </div>
+                  </div>
 
+                  <div className="opportunity-grid redesigned-opportunity-grid">
+                    {officialInternshipDirectories
+                      .filter(item => [
+                        item.name, item.description, item.source_name, item.status
+                      ].filter(Boolean).join(" ").toLowerCase().includes(internshipSearch.toLowerCase()))
+                      .map(item => (
+                        <article
+                          className="career-opportunity-card redesigned-opportunity-card official-directory-card"
+                          key={item.id || item.name}
+                        >
+                          <div className="opportunity-card-topline">
+                            <span className="opportunity-type-label">OFFICIAL DIRECTORY</span>
+                            <span className="status-badge">{item.status || "Visit official portal"}</span>
+                          </div>
+
+                          <h3>{item.name}</h3>
+                          <p className="opportunity-organization">{item.source_name || "Government portal"}</p>
+                          <div className="opportunity-description">
+                            <p>{item.description || "Explore current opportunities on the official portal."}</p>
+                          </div>
+                          <div className="opportunity-source">
+                            <span>Source: {item.source_name || "Official source"}</span>
+                            {item.source_checked_on && <span>Checked: {item.source_checked_on}</span>}
+                          </div>
+                          <div className="opportunity-card-actions">
+                            {item.url && (
+                              <a href={item.url} target="_blank" rel="noreferrer">
+                                Explore official portal ?
+                              </a>
+                            )}
+                          </div>
+                        </article>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {officialInternships.filter(item => [
+                item.title, item.organization, item.location, item.eligibility,
+                ...(Array.isArray(item.disciplines) ? item.disciplines : [])
+              ].filter(Boolean).join(" ").toLowerCase().includes(internshipSearch.toLowerCase())).length === 0 &&
+              officialInternshipDirectories.filter(item => [
+                item.name, item.description, item.source_name, item.status
+              ].filter(Boolean).join(" ").toLowerCase().includes(internshipSearch.toLowerCase())).length === 0 && (
+                <div className="opportunity-empty">
+                  <h3>No matching internships found</h3>
+                  <p>Try another keyword or clear your search.</p>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
         {/* CAREER GUIDANCE PAGE */}
         {activePage === "Career Guidance" && (
           <section className="students-page career-page">
@@ -2742,135 +3138,145 @@ useEffect(() => {
         {/* SCHOLARSHIP ELIGIBILITY PAGE */}
 
       {activePage === "Scholarships" && (
-  <section className="page-section">
-    <div className="page-heading">
-      <div>
-        <h2>Scholarship Opportunities</h2>
-        <p>Explore government scholarship schemes and check their official eligibility rules.</p>
-      </div>
-      <button onClick={fetchOfficialScholarships} disabled={scholarshipCatalogueLoading}>
-        <RefreshCw size={16} />
-        {scholarshipCatalogueLoading ? "Refreshing..." : "Refresh"}
-      </button>
-    </div>
+        <section className="page-section opportunity-dashboard scholarship-dashboard">
+          <div className="opportunity-hero scholarship-hero">
+            <div>
+              <span className="opportunity-eyebrow">FINANCIAL SUPPORT & EDUCATION</span>
+              <h1>Scholarship Finder</h1>
+              <p>Explore scholarship schemes and review their official eligibility requirements.</p>
+            </div>
+            <button className="opportunity-refresh" onClick={fetchOfficialScholarships} disabled={scholarshipCatalogueLoading}>
+              <RefreshCw size={16} className={scholarshipCatalogueLoading ? "spin" : ""} />
+              {scholarshipCatalogueLoading ? "Refreshing..." : "Refresh schemes"}
+            </button>
+          </div>
 
-    <div className="form-card">
-      <label>Search scholarships</label>
-      <input
-        type="text"
-        value={scholarshipSearch}
-        onChange={(e) => setScholarshipSearch(e.target.value)}
-        placeholder="Search by scheme, category, provider or eligibility..."
-      />
-    </div>
+          <div className="opportunity-stats">
+            <div className="opportunity-stat">
+              <span>Listed schemes</span>
+              <strong>{officialScholarships.length}</strong>
+              <small>Loaded from catalogue</small>
+            </div>
+            <div className="opportunity-stat">
+              <span>Categories</span>
+              <strong>{new Set(officialScholarships.map(x => x.category).filter(Boolean)).size}</strong>
+              <small>Categories in current listings</small>
+            </div>
+            <div className="opportunity-stat">
+              <span>Official portals</span>
+              <strong>{officialScholarships.filter(x => x.application_url || x.apply_url || x.source_url).length}</strong>
+              <small>Application or source links</small>
+            </div>
+          </div>
 
-    {scholarshipCatalogueError && (
-      <div className="error-message">{scholarshipCatalogueError}</div>
-    )}
+          <div className="opportunity-search-panel">
+            <div>
+              <span className="opportunity-eyebrow">FIND FINANCIAL SUPPORT</span>
+              <h2>Search scholarship schemes</h2>
+              <p>Search by scheme name, provider, category, region or eligibility.</p>
+            </div>
+            <input
+              type="text"
+              value={scholarshipSearch}
+              onChange={(e) => setScholarshipSearch(e.target.value)}
+              placeholder="e.g. Post Matric, Merit, OBC, Madhya Pradesh..."
+              aria-label="Search scholarships"
+            />
+          </div>
 
-    {scholarshipCatalogueLoading && <p>Loading scholarship schemes...</p>}
+          {scholarshipCatalogueError && <div className="error-message">{scholarshipCatalogueError}</div>}
+          {scholarshipCatalogueLoading && <div className="opportunity-empty">Loading scholarship schemes...</div>}
 
-    {!scholarshipCatalogueLoading && !scholarshipCatalogueError && (
-      <div className="opportunity-grid">
-        {officialScholarships
-          .filter((item) =>
-            [
-              item.title,
-              item.name,
-              item.provider,
-              item.organization,
-              item.category,
-              item.region,
-              item.eligibility,
-              item.benefits,
-              item.notes,
-            ]
-              .filter((value) => typeof value === "string")
-              .join(" ")
-              .toLowerCase()
-              .includes(scholarshipSearch.toLowerCase())
-          )
-          .map((item) => {
-            const title = item.title || item.name || item.scholarship_name || "Scholarship scheme";
-            const officialUrl =
-              item.application_url || item.apply_url || item.source_url;
-
-            return (
-              <article className="form-card" key={item.id || item.scholarship_id || title}>
-                <div className="page-heading">
-                  <h3>{title}</h3>
-                  <span className="status-badge">
-                    {item.current_status || item.status || "Check official portal"}
-                  </span>
+          {!scholarshipCatalogueLoading && !scholarshipCatalogueError && (
+            <>
+              <div className="opportunity-results-heading">
+                <div>
+                  <h2>Available scholarship schemes</h2>
+                  <p>{officialScholarships.filter(item => [
+                    item.title, item.name, item.provider, item.organization, item.category,
+                    item.region, item.eligibility, item.benefits, item.notes
+                  ].filter(value => typeof value === "string").join(" ").toLowerCase().includes(scholarshipSearch.toLowerCase())).length} matching schemes</p>
                 </div>
+              </div>
 
-                <p><strong>Provider:</strong> {item.provider || item.organization || "Government scheme"}</p>
-                <p><strong>Category:</strong> {item.category || "Refer to official scheme"}</p>
-                <p><strong>Region:</strong> {item.region || "See scheme guidelines"}</p>
-                <p><strong>Application deadline:</strong> {item.deadline || "Check official portal"}</p>
-                <p><strong>Eligibility:</strong> {item.eligibility || "Refer to official guidelines"}</p>
+              <div className="opportunity-grid redesigned-opportunity-grid">
+                {officialScholarships
+                  .filter(item => [
+                    item.title, item.name, item.provider, item.organization, item.category,
+                    item.region, item.eligibility, item.benefits, item.notes
+                  ].filter(value => typeof value === "string").join(" ").toLowerCase().includes(scholarshipSearch.toLowerCase()))
+                  .map(item => {
+                    const title = item.title || item.name || item.scholarship_name || "Scholarship scheme";
+                    const officialUrl = item.application_url || item.apply_url || item.source_url;
 
-                {item.benefits && typeof item.benefits === "string" && (
-                  <p><strong>Benefits:</strong> {item.benefits}</p>
-                )}
+                    return (
+                      <article className="career-opportunity-card redesigned-opportunity-card scholarship-opportunity-card" key={item.id || item.scholarship_id || title}>
+                        <div className="opportunity-card-topline">
+                          <span className="opportunity-type-label scholarship-type-label">SCHOLARSHIP</span>
+                          <span className="status-badge">{item.current_status || item.status || "Check official portal"}</span>
+                        </div>
 
-                {item.notes && (
-                  <p><strong>Important:</strong> {item.notes}</p>
-                )}
+                        <h3>{title}</h3>
+                        <p className="opportunity-organization">{item.provider || item.organization || "Government scheme"}</p>
 
-                <p className="source-note">
-                  Source: {item.source_name || "Official source"}
-                  {item.source_checked_on ? ` Â· Checked ${item.source_checked_on}` : ""}
-                </p>
+                        <div className="opportunity-detail-grid">
+                          <div><span>Category</span><strong>{item.category || "See scheme guidelines"}</strong></div>
+                          <div><span>Region</span><strong>{item.region || "Not specified"}</strong></div>
+                          <div><span>Application deadline</span><strong>{item.deadline || "Check official portal"}</strong></div>
+                          <div><span>Provider</span><strong>{item.provider || item.organization || "Not specified"}</strong></div>
+                        </div>
 
-                <div className="action-row">
-                  {officialUrl && (
-                    <a href={officialUrl} target="_blank" rel="noreferrer">
-                      Official application portal â†—
-                    </a>
-                  )}
-                  {item.source_document && (
-                    <a href={item.source_document} target="_blank" rel="noreferrer">
-                      Scheme guidelines â†—
-                    </a>
-                  )}
-                  {auth?.role === "student" && (
-                  <button
-                 type="button"
-                 onClick={() => applyToOfficialOpportunity(item, "Scholarship")}
-                 >
-                <Send size={15} /> Apply / Track
-               </button>
+                        <div className="opportunity-description">
+                          <strong>Eligibility criteria</strong>
+                          <p>{item.eligibility || "Refer to the official scheme guidelines for eligibility details."}</p>
+                        </div>
+
+                        {item.benefits && typeof item.benefits === "string" && (
+                          <div className="opportunity-highlight">
+                            <strong>Scholarship benefits</strong>
+                            <p>{item.benefits}</p>
+                          </div>
+                        )}
+
+                        {item.notes && (
+                          <div className="opportunity-description">
+                            <strong>Important information</strong>
+                            <p>{item.notes}</p>
+                          </div>
+                        )}
+
+                        <div className="opportunity-source">
+                          <span>Source: {item.source_name || "Official source"}</span>
+                          {item.source_checked_on && <span>Checked: {item.source_checked_on}</span>}
+                        </div>
+
+                        <div className="opportunity-card-actions">
+                          {officialUrl && <a href={officialUrl} target="_blank" rel="noreferrer">Official application portal ↗</a>}
+                          {item.source_document && <a href={item.source_document} target="_blank" rel="noreferrer">Scheme guidelines ↗</a>}
+                          {auth?.role === "student" && (
+                            <button type="button" onClick={() => applyToOfficialOpportunity(item, "Scholarship")}>
+                              <Send size={15} /> Apply / Track
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+              </div>
+
+              {officialScholarships.filter(item => [
+                item.title, item.name, item.provider, item.organization, item.category,
+                item.region, item.eligibility, item.benefits, item.notes
+              ].filter(value => typeof value === "string").join(" ").toLowerCase().includes(scholarshipSearch.toLowerCase())).length === 0 && (
+                <div className="opportunity-empty">
+                  <h3>No matching scholarships found</h3>
+                  <p>Try another keyword or clear your search.</p>
+                </div>
               )}
-                </div>
-              </article>
-            );
-          })}
-
-        {officialScholarships.filter((item) =>
-          [
-            item.title,
-            item.name,
-            item.provider,
-            item.organization,
-            item.category,
-            item.region,
-            item.eligibility,
-            item.benefits,
-            item.notes,
-          ]
-            .filter((value) => typeof value === "string")
-            .join(" ")
-            .toLowerCase()
-            .includes(scholarshipSearch.toLowerCase())
-        ).length === 0 && (
-          <p>No matching scholarships found. Try another search.</p>
-        )}
-      </div>
-    )}
-  </section>
-)}
-
+            </>
+          )}
+        </section>
+      )}
         {/* EDUGUARD AI COPILOT */}
         {activePage === "AI Copilot" && (
           <section className="students-page copilot-page">
@@ -2898,21 +3304,23 @@ useEffect(() => {
                   </button>
                 </div>
 
-                <div className="copilot-student-select">
-                  <label htmlFor="copilot-student">Student profile</label>
-                  <select
-                    id="copilot-student"
-                    value={copilotStudentId}
-                    onChange={(e) => setCopilotStudentId(e.target.value)}
-                  >
-                    <option value="">Select a student</option>
-                    {students.map((student) => (
-                      <option key={student.id} value={student.id}>
-                        {student.name} ({student.student_id})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {auth?.role !== "student" && (
+                  <div className="copilot-student-select">
+                    <label htmlFor="copilot-student">Student profile</label>
+                    <select
+                      id="copilot-student"
+                      value={copilotStudentId}
+                      onChange={(e) => setCopilotStudentId(e.target.value)}
+                    >
+                      <option value="">Select a student</option>
+                      {students.map((student) => (
+                        <option key={student.id} value={student.id}>
+                          {student.name} ({student.student_id})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div className="copilot-messages" aria-live="polite">
                   {copilotMessages.map((message, index) => (
@@ -2953,7 +3361,11 @@ useEffect(() => {
                     maxLength={1000}
                     aria-label="Your question"
                   />
-                  <button type="submit" disabled={copilotLoading || !copilotInput.trim() || !copilotStudentId}>
+                  <button type="submit" disabled={
+                      copilotLoading ||
+                      !copilotInput.trim() ||
+                      (auth?.role !== "student" && !copilotStudentId)
+                    }>
                     {copilotLoading ? <LoaderCircle size={17} className="spin" /> : <Send size={17} />}
                     Send
                   </button>
@@ -2976,7 +3388,7 @@ useEffect(() => {
                     type="button"
                     key={question}
                     onClick={() => sendCopilotMessage(question)}
-                    disabled={copilotLoading || !copilotStudentId}
+                    disabled={copilotLoading || (auth?.role !== "student" && !copilotStudentId)}
                   >
                     <MessageCircle size={14} />
                     <span>{question}</span>
@@ -3191,6 +3603,8 @@ useEffect(() => {
 
         {/* Other modules are coming next */}
         {activePage === "Student Portal" && <StudentPortal />}
+        {activePage === "Confidential Inbox" && <ConfidentialSupportDesk role={auth?.role} />}
+        {activePage === "Forwarded Support" && <ConfidentialSupportDesk role={auth?.role} />}
         {activePage !== "Dashboard" &&
          activePage !== "Admin Dashboard" &&
          activePage !== "Students" &&
@@ -3203,7 +3617,9 @@ useEffect(() => {
          activePage !== "Student Success Plan" &&
          activePage !== "AI Copilot" &&
          activePage !== "Academic Alerts" &&
-         activePage !== "Student Portal" && (
+         activePage !== "Student Portal" &&
+         activePage !== "Confidential Inbox" &&
+         activePage !== "Forwarded Support" && (
           <section className="page-heading">
             <div>
               <p className="eyebrow">EDUGUARD AI MODULE</p>
@@ -3222,4 +3638,6 @@ useEffect(() => {
 }
 
 export default App;
+
+
 

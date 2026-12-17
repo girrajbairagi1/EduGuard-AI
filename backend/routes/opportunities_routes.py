@@ -60,6 +60,61 @@ INTERNSHIPS = [
         "listing_type": "specific_official_notice",
         "status": "Open - verify eligibility on official portal",
     },
+
+    {
+        "id": "IITB-ASC-SOFTWARE-2026",
+        "title": "Software Developer Intern - Application Software Centre",
+        "organization": "Indian Institute of Technology Bombay",
+        "location": "Mumbai, Maharashtra",
+        "work_mode": "On-site",
+        "disciplines": ["Computer Science", "Information Technology", "Engineering", "MCA", "MSc Computer Science"],
+        "deadline": "2026-12-25",
+        "stipend": "INR 30,200 per month",
+        "eligibility": "BE/BTech in any discipline or MCA/MSc CS/IT, with at least 60% or equivalent. Selection includes an assignment. Check the official notice for appointment conditions.",
+        "apply_url": "https://forms.gle/CE11i3JctZfw1yXv6",
+        "source_url": "https://www.iitb.ac.in/sites/default/files/2026-12/Circular%20for%20ASC%20Software%20Developer%20Intern.pdf",
+        "source_document": "https://www.iitb.ac.in/sites/default/files/2026-12/Circular%20for%20ASC%20Software%20Developer%20Intern.pdf",
+        "source_name": "IIT Bombay official recruitment circular",
+        "source_checked_on": CATALOGUE_CHECKED_ON,
+        "listing_type": "specific_official_notice",
+        "status": "Open - verify eligibility on official notice"
+    },
+    {
+        "id": "SVNIT-ISEA-INTERNSHIP-2027",
+        "title": "Information Security Education and Awareness Internship",
+        "organization": "Sardar Vallabhbhai National Institute of Technology, Surat",
+        "location": "Surat, Gujarat",
+        "work_mode": "Hybrid - first two months require physical attendance",
+        "disciplines": ["Computer Science", "Information Technology", "Related Engineering Branches", "ME", "MTech"],
+        "deadline": "2026-12-25",
+        "stipend": "INR 10,000 per month for the first two months",
+        "eligibility": "Fourth-year BE/BTech students in CS/IT or related branches, and second-year ME/MTech students. SVNIT students are not eligible. Check the official advertisement for full conditions.",
+        "apply_url": "https://faas.isea.app/formview/SVNITIntershipJan2027",
+        "source_url": "https://www.svnit.ac.in/Data/jobs/2026/December/ADVERTISEMENT%20FOR%20INTERNSHIP.pdf",
+        "source_document": "https://www.svnit.ac.in/Data/jobs/2026/December/ADVERTISEMENT%20FOR%20INTERNSHIP.pdf",
+        "source_name": "SVNIT official internship advertisement",
+        "source_checked_on": CATALOGUE_CHECKED_ON,
+        "listing_type": "specific_official_notice",
+        "status": "Open - verify eligibility on official notice"
+    },
+    {
+        "id": "FSSAI-INTERNSHIP-JAN-2027",
+        "title": "FSSAI Internship Programme - January 2027",
+        "organization": "Food Safety and Standards Authority of India",
+        "location": "As specified in the official internship notice",
+        "work_mode": "As specified by FSSAI",
+        "disciplines": ["Computer Science", "Information Technology", "BTech", "Food Technology", "Other disciplines listed in the notice"],
+        "deadline": "2026-12-23",
+        "stipend": "INR 10,000 total for the internship period, subject to performance",
+        "eligibility": "BTech CSE/IT applicants must be in the third or fourth year. Other disciplines have separate eligibility conditions. Institute NOC is required at joining. Check the official circular.",
+        "apply_url": "https://fssai.gov.in/",
+        "source_url": "https://fssai.gov.in/docs/footer/internship/Circular%20Eng%20Dt%2010.12.2026.pdf",
+        "source_document": "https://fssai.gov.in/docs/footer/internship/Circular%20Eng%20Dt%2010.12.2026.pdf",
+        "source_name": "FSSAI official internship circular",
+        "source_checked_on": CATALOGUE_CHECKED_ON,
+        "listing_type": "specific_official_notice",
+        "status": "Open - verify application instructions on official notice"
+    },
 ]
 
 INTERNSHIP_DIRECTORIES = [
@@ -226,10 +281,62 @@ def enrich_record(item: dict, deadline_field: str) -> dict:
     return record
 
 
+SEARCH_SYNONYMS = [
+    ("ai", "artificial intelligence"),
+    ("ml", "machine learning"),
+    ("python", "python programming"),
+    ("software", "software development", "coding", "programming"),
+    ("web", "web development", "frontend", "backend", "full stack"),
+    ("frontend", "front end", "ui development"),
+    ("backend", "back end", "api development"),
+    ("remote", "work from home", "wfh"),
+    ("data analyst", "data analytics", "data analysis"),
+    ("cyber security", "cybersecurity", "information security"),
+    ("internship", "intern", "trainee"),
+    ("stipend", "paid internship", "paid"),
+    ("obc", "other backward classes", "backward class"),
+    ("sc", "scheduled caste"),
+    ("st", "scheduled tribe"),
+    ("ews", "economically weaker section"),
+    ("post matric", "post-matric", "postmatric"),
+    ("merit", "merit based", "academic excellence"),
+    ("scholarship", "financial aid", "education assistance"),
+    ("bhopal", "madhya pradesh", "mp"),
+]
+
+def _normalise_search_text(value: str) -> str:
+    value = str(value or "").lower()
+    return " ".join(
+        "".join(ch if ch.isalnum() else " " for ch in value).split()
+    )
+
 def matches_keyword(value: str, keyword: Optional[str]) -> bool:
     if not keyword:
         return True
-    return keyword.strip().lower() in value.lower()
+
+    text = _normalise_search_text(value)
+    query = _normalise_search_text(keyword)
+
+    if not query:
+        return True
+
+    if query in text:
+        return True
+
+    query_words = set(query.split())
+    search_terms = set(query_words)
+
+    for group in SEARCH_SYNONYMS:
+        normalised_group = [_normalise_search_text(term) for term in group]
+
+        # Expand when the user's query contains an alias or a full phrase.
+        if any(
+            term == query or term in query_words or query in term
+            for term in normalised_group
+        ):
+            search_terms.update(normalised_group)
+
+    return any(term and term in text for term in search_terms)
 
 
 # ---------------------------------------------------------
@@ -253,8 +360,15 @@ def get_internships(
         records = [
             item for item in records
             if matches_keyword(
-                item["title"] + " " + item["organization"] + " "
-                + " ".join(item["disciplines"]),
+                " ".join([
+                    str(item.get("title", "")),
+                    str(item.get("organization", "")),
+                    str(item.get("location", "")),
+                    str(item.get("eligibility", "")),
+                    str(item.get("stipend", "")),
+                    str(item.get("status", "")),
+                    " ".join(item.get("disciplines", [])),
+                ]),
                 keyword,
             )
         ]
@@ -289,7 +403,18 @@ def get_internships(
             "Always confirm status and eligibility on the official portal."
         ),
         "internships": records[start:start + page_size],
-        "official_directories": deepcopy(INTERNSHIP_DIRECTORIES),
+        "official_directories": [
+              item for item in INTERNSHIP_DIRECTORIES
+              if not keyword or matches_keyword(
+                  " ".join([
+                      item.get("name", ""),
+                      item.get("description", ""),
+                      item.get("source_name", ""),
+                      item.get("status", ""),
+                  ]),
+                  keyword,
+              )
+          ],
     }
 
 
@@ -339,9 +464,14 @@ def get_scholarships(
         records = [
             item for item in records
             if matches_keyword(
-                item["name"] + " " + item["region"] + " "
-                + " ".join(item["category_tags"]) + " "
-                + item["eligibility_note"],
+                " ".join([
+                    str(item.get("name", "")),
+                    str(item.get("region", "")),
+                    " ".join(item.get("category_tags", [])),
+                    str(item.get("eligibility_note", "")),
+                    str(item.get("academic_year", "")),
+                    str(item.get("application_status", "")),
+                ]),
                 keyword,
             )
         ]

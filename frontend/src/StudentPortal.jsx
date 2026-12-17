@@ -1,9 +1,9 @@
-
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import axios from "axios";
 import {
   User, BookOpen, BriefcaseBusiness, Wallet,
-  Bell, RefreshCw, Send, CheckCircle2, AlertCircle
+  Bell, RefreshCw, Send, CheckCircle2, AlertCircle,
+  ShieldCheck, LockKeyhole, Search, MessageCircle
 } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -21,8 +21,10 @@ const styles = {
   input: {
     width: "100%", padding: 12, border: "1px solid #cbd5e1",
     borderRadius: 9, marginTop: 7, marginBottom: 14,
-    boxSizing: "border-box"
-  }
+    boxSizing: "border-box", font: "inherit"
+  },
+  muted: { color: "#64748b", fontSize: 14 },
+  label: { fontWeight: 700, color: "#334155", fontSize: 14 }
 };
 
 export default function StudentPortal() {
@@ -48,6 +50,16 @@ export default function StudentPortal() {
     amount_requested: 10000,
     reason: ""
   });
+
+  const [supportForm, setSupportForm] = useState({
+    category: "Academic",
+    message: ""
+  });
+  const [supportSubmitting, setSupportSubmitting] = useState(false);
+  const [ticketCode, setTicketCode] = useState("");
+  const [trackingCode, setTrackingCode] = useState("");
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [trackedTicket, setTrackedTicket] = useState(null);
 
   const loadPortal = async () => {
     setLoading(true);
@@ -76,40 +88,36 @@ export default function StudentPortal() {
   }, []);
 
   const submitApplication = async (e) => {
-  e.preventDefault();
-  setMessage("");
-  setError("");
+    e.preventDefault();
+    setMessage("");
+    setError("");
 
-  try {
-    await axios.post(`${API}/student-portal/applications`, {
-      opportunity_title: applicationForm.opportunity_title,
-      opportunity_type:
-        applicationForm.opportunity_type.toLowerCase() === "internship"
-          ? "Internship"
-          : "Scholarship",
-      organization: applicationForm.organization || null,
-      source_url: applicationForm.external_url || null,
-      notes: "Added through Student Portal",
-    });
+    try {
+      await axios.post(`${API}/student-portal/applications`, {
+        opportunity_title: applicationForm.opportunity_title,
+        opportunity_type:
+          applicationForm.opportunity_type.toLowerCase() === "internship"
+            ? "Internship"
+            : "Scholarship",
+        organization: applicationForm.organization || null,
+        source_url: applicationForm.external_url || null,
+        notes: "Added through Student Portal"
+      });
 
-    setMessage("Application added successfully.");
+      setMessage("Application added successfully.");
+      setApplicationForm({
+        opportunity_type: "internship",
+        opportunity_id: 1,
+        opportunity_title: "",
+        organization: "",
+        external_url: ""
+      });
+      await loadPortal();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Application could not be added.");
+    }
+  };
 
-    setApplicationForm({
-      opportunity_type: "internship",
-      opportunity_id: 1,
-      opportunity_title: "",
-      organization: "",
-      external_url: ""
-    });
-
-    await loadPortal();
-  } catch (err) {
-    setError(
-      err.response?.data?.detail ||
-      "Application could not be added."
-    );
-  }
-};
   const submitFeeRequest = async (e) => {
     e.preventDefault();
     setMessage("");
@@ -140,11 +148,63 @@ export default function StudentPortal() {
     }
   };
 
+  const submitConfidentialSupport = async (e) => {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    setTicketCode("");
+    setTrackedTicket(null);
+    setSupportSubmitting(true);
+
+    try {
+      const response = await axios.post(
+        `${API}/confidential-support/submit`,
+        supportForm
+      );
+
+      setTicketCode(response.data.ticket_code || "");
+      setSupportForm({ category: "Academic", message: "" });
+      setMessage("Your confidential message has been submitted.");
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        "Your message could not be submitted. Please try again."
+      );
+    } finally {
+      setSupportSubmitting(false);
+    }
+  };
+
+  const trackSupportTicket = async (e) => {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    setTrackedTicket(null);
+    setTrackingLoading(true);
+
+    try {
+      const code = trackingCode.trim();
+      const response = await axios.get(
+        `${API}/confidential-support/track/${encodeURIComponent(code)}`
+      );
+      setTrackedTicket(response.data);
+    } catch (err) {
+      setError(
+        err.response?.status === 404
+          ? "Ticket not found. Please check your Ticket Code."
+          : err.response?.data?.detail || "Unable to track this ticket."
+      );
+    } finally {
+      setTrackingLoading(false);
+    }
+  };
+
   const tabs = [
     ["overview", "Overview"],
     ["applications", "My Applications"],
     ["fees", "Fee Support"],
-    ["notifications", "Notifications"]
+    ["notifications", "Notifications"],
+    ["confidential", "Confidential Support"]
   ];
 
   if (loading) {
@@ -171,12 +231,16 @@ export default function StudentPortal() {
         </button>
       </div>
 
-      {error && <div style={{ ...styles.card, color: "#b91c1c" }}>
-        <AlertCircle size={17} /> {String(error)}
-      </div>}
-      {message && <div style={{ ...styles.card, color: "#047857" }}>
-        <CheckCircle2 size={17} /> {message}
-      </div>}
+      {error && (
+        <div style={{ ...styles.card, color: "#b91c1c" }}>
+          <AlertCircle size={17} /> {String(error)}
+        </div>
+      )}
+      {message && (
+        <div style={{ ...styles.card, color: "#047857" }}>
+          <CheckCircle2 size={17} /> {message}
+        </div>
+      )}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 9, marginBottom: 20 }}>
         {tabs.map(([key, label]) => (
@@ -191,12 +255,12 @@ export default function StudentPortal() {
       </div>
 
       {tab === "overview" && <>
-        <div style={{ ...styles.card }}>
+        <div style={styles.card}>
           <h2><User size={19} /> Welcome, {student.name || "Student"}</h2>
-          <p><b>Student ID:</b> {student.student_id || "—"}</p>
-          <p><b>Email:</b> {student.email || "—"}</p>
-          <p><b>Department:</b> {student.department || "—"}</p>
-          <p><b>Semester:</b> {student.semester ?? "—"}</p>
+          <p><b>Student ID:</b> {student.student_id || "-"}</p>
+          <p><b>Email:</b> {student.email || "-"}</p>
+          <p><b>Department:</b> {student.department || "-"}</p>
+          <p><b>Semester:</b> {student.semester ?? "-"}</p>
         </div>
 
         <div style={{
@@ -219,10 +283,10 @@ export default function StudentPortal() {
 
         <div style={styles.card}>
           <h2><BookOpen size={19} /> Academic Summary</h2>
-          <p>Semester: {academic.semester ?? "—"}</p>
-          <p>Attendance: {academic.attendance ?? "—"}%</p>
-          <p>Internal Marks: {academic.internal_marks ?? "—"}</p>
-          <p>Backlogs: {academic.backlogs ?? "—"}</p>
+          <p>Semester: {academic.semester ?? "-"}</p>
+          <p>Attendance: {academic.attendance ?? "-"}%</p>
+          <p>Internal Marks: {academic.internal_marks ?? "-"}</p>
+          <p>Backlogs: {academic.backlogs ?? "-"}</p>
         </div>
       </>}
 
@@ -269,7 +333,7 @@ export default function StudentPortal() {
               <div key={item.id || item.request_id || index}
                 style={{ borderTop: "1px solid #e2e8f0", padding: 14 }}>
                 <b>{item.request_type || "Fee Support"}</b>
-                <p>Amount: ₹{item.amount_requested ?? "—"}</p>
+                <p>Amount: ₹{item.amount_requested ?? "-"}</p>
                 <p>Status: {item.status || "Pending"}</p>
               </div>
             ))}
@@ -312,6 +376,157 @@ export default function StudentPortal() {
             </div>
           ))}
       </div>}
+
+      {tab === "confidential" && <>
+        <div style={{
+          ...styles.card,
+          background: "#f5f3ff",
+          borderColor: "#ddd6fe"
+        }}>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <ShieldCheck size={30} color="#6d28d9" />
+            <div>
+              <h2 style={{ margin: 0, color: "#4c1d95" }}>Confidential Student Support</h2>
+              <p style={{ ...styles.muted, marginBottom: 0 }}>
+                A private channel to contact the Administrator directly.
+              </p>
+            </div>
+          </div>
+          <div style={{
+            display: "flex", gap: 9, alignItems: "flex-start",
+            marginTop: 16, color: "#5b21b6", fontSize: 14
+          }}>
+            <LockKeyhole size={18} />
+            <span>
+              Your name, email and Student ID are not included in the support
+              message record. Only the Administrator can access the original message.
+              Faculty cannot access the original support inbox.
+            </span>
+          </div>
+        </div>
+
+        <form style={styles.card} onSubmit={submitConfidentialSupport}>
+          <h2><MessageCircle size={20} /> Send a Confidential Message</h2>
+          <p style={styles.muted}>
+            Share an issue, concern or suggestion with the Administrator.
+          </p>
+
+          <label style={styles.label}>Select category</label>
+          <select
+            required
+            style={styles.input}
+            value={supportForm.category}
+            onChange={e => setSupportForm({
+              ...supportForm, category: e.target.value
+            })}
+          >
+            <option value="Academic">Academic Concern</option>
+            <option value="Faculty Concern">Faculty Concern</option>
+            <option value="Fees">Fees / Financial Issue</option>
+            <option value="Scholarship">Scholarship Support</option>
+            <option value="Harassment">Harassment / Misconduct Concern</option>
+            <option value="Personal Support">Personal Support</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <label style={styles.label}>Your message</label>
+          <textarea
+            required
+            minLength={20}
+            maxLength={4000}
+            rows={7}
+            style={styles.input}
+            placeholder="Explain your concern clearly. Please do not include your name, roll number, email or other identifying details if you want to remain anonymous."
+            value={supportForm.message}
+            onChange={e => setSupportForm({
+              ...supportForm, message: e.target.value
+            })}
+          />
+          <p style={styles.muted}>
+            Minimum 20 characters. Maximum 4000 characters.
+            Current length: {supportForm.message.length}/4000
+          </p>
+
+          <button
+            type="submit"
+            disabled={supportSubmitting}
+            style={{
+              ...styles.button,
+              opacity: supportSubmitting ? 0.6 : 1,
+              cursor: supportSubmitting ? "not-allowed" : "pointer"
+            }}
+          >
+            <Send size={15} style={{ verticalAlign: "middle", marginRight: 7 }} />
+            {supportSubmitting ? "Submitting..." : "Submit Confidential Message"}
+          </button>
+        </form>
+
+        {ticketCode && (
+          <div style={{
+            ...styles.card,
+            border: "1px solid #86efac",
+            background: "#f0fdf4"
+          }}>
+            <CheckCircle2 color="#15803d" size={26} />
+            <h2 style={{ color: "#166534" }}>Message Submitted Successfully</h2>
+            <p>Your Ticket Code is:</p>
+            <div style={{
+              background: "#fff", border: "1px dashed #16a34a",
+              borderRadius: 10, padding: 16, fontSize: 20,
+              fontWeight: 800, letterSpacing: 2, wordBreak: "break-all"
+            }}>
+              {ticketCode}
+            </div>
+            <p style={{ color: "#166534", fontWeight: 700 }}>
+              Save this code securely. You will need it to check your ticket status.
+              It may not be shown again.
+            </p>
+          </div>
+        )}
+
+        <form style={styles.card} onSubmit={trackSupportTicket}>
+          <h2><Search size={20} /> Track Your Ticket</h2>
+          <p style={styles.muted}>
+            Enter the Ticket Code you received after submitting your message.
+          </p>
+          <label style={styles.label}>Ticket Code</label>
+          <input
+            required
+            style={styles.input}
+            placeholder="Paste your Ticket Code"
+            value={trackingCode}
+            onChange={e => setTrackingCode(e.target.value)}
+          />
+          <button type="submit" disabled={trackingLoading} style={{
+            ...styles.button,
+            opacity: trackingLoading ? 0.6 : 1
+          }}>
+            {trackingLoading ? "Checking..." : "Check Ticket Status"}
+          </button>
+        </form>
+
+        {trackedTicket && (
+          <div style={styles.card}>
+            <h2>Ticket Details</h2>
+            <p><b>Category:</b> {trackedTicket.category || "-"}</p>
+            <p><b>Status:</b> {trackedTicket.status || "Under Review"}</p>
+            <p><b>Submitted:</b> {
+              trackedTicket.created_at
+                ? new Date(trackedTicket.created_at).toLocaleString()
+                : "-"
+            }</p>
+            <div style={{
+              background: "#f8fafc", padding: 16,
+              borderRadius: 10, marginTop: 14
+            }}>
+              <b>Administrator Reply</b>
+              <p style={{ whiteSpace: "pre-wrap", marginBottom: 0 }}>
+                {trackedTicket.admin_reply || "No reply has been added yet."}
+              </p>
+            </div>
+          </div>
+        )}
+      </>}
     </section>
   );
 }

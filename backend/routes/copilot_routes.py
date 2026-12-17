@@ -1,92 +1,130 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+﻿from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models.student import Student
 from backend.models.academic_performance import AcademicPerformance
-from backend.routes.auth_routes import require_roles
+from backend.models.user import User
+from backend.routes.auth_routes import get_current_user
+
 
 router = APIRouter(
     prefix="/copilot",
-    tags=["EduGuard AI Copilot"],
-    dependencies=[Depends(require_roles("admin", "faculty"))]
+    tags=["EduGuard AI Copilot"]
 )
 
+
+class ChatHistoryMessage(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    text: str = Field(min_length=1, max_length=1000)
+
+
 class CopilotMessage(BaseModel):
-    student_id: int = Field(gt=0)
+    student_id: int | None = Field(default=None, gt=0)
     message: str = Field(min_length=1, max_length=1000)
+    history: list[ChatHistoryMessage] = Field(default_factory=list, max_length=12)
 
 
-@router.post("/chat")
-def copilot_chat(
-    data: CopilotMessage,
-    db: Session = Depends(get_db)
-):
-    student = db.query(Student).filter(
-        Student.id == data.student_id
-    ).first()
+def get_student_for_user(current_user: User, data: CopilotMessage, db: Session):
+    if current_user.role == "student":
+        student = db.query(Student).filter(
+            Student.user_id == current_user.id
+        ).first()
 
-    if not student:
-        raise HTTPException(
-            status_code=404,
-            detail="Student not found"
-        )
+        if not student:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your student profile is not linked. Contact the administrator."
+            )
 
-    record = (
-        db.query(AcademicPerformance)
-        .filter(
-            AcademicPerformance.student_id == data.student_id
-        )
-        .order_by(AcademicPerformance.semester.desc())
-        .first()
+        if data.student_id is not None and data.student_id != student.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only access your own academic profile."
+            )
+
+        return student
+
+    if current_user.role in ("admin", "faculty"):
+        if data.student_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Please select a student profile."
+            )
+
+        student = db.query(Student).filter(
+            Student.id == data.student_id
+        ).first()
+
+        if not student:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Student not found."
+            )
+
+        return student
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="You do not have permission to use this assistant."
     )
 
-    message = data.message.lower().strip()
 
-    if record:
-        attendance = record.attendance_percentage
-        marks = record.internal_marks
-        backlogs = record.backlogs
-        semester = record.semester
-    else:
-        attendance = None
-        marks = None
-        backlogs = None
-        semester = None
+def build_reply(message: str, history: list, student, academic):
+    text = message.lower().strip()
 
-    if any(word in message for word in [
-        "attendance", "attend", "present"
-    ]):
+    # Basic follow-up support: use the previous user topic when
+    # the current question is a short continuation.
+    if len(text.split()) <= 5 and history:
+        previous_user_messages = [
+            item.text.lower()
+            for item in history
+            if item.role == "user"
+        ]
+        if previous_user_messages and any(
+            word in text for word in [
+                "more", "how", "what", "then", "and", "why",
+                "explain", "details", "next", "it", "that"
+            ]
+        ):
+            text = previous_user_messages[-1] + " " + text
+
+    attendance = academic.attendance_percentage if academic else None
+    marks = academic.internal_marks if academic else None
+    backlogs = academic.backlogs if academic else None
+    semester = academic.semester if academic else student.semester
+
+    if any(word in text for word in ["attendance", "attend", "present"]):
         if attendance is None:
             reply = (
-                "Your academic attendance record is not available yet. "
-                "Please ask your faculty to add your academic details."
+                "Your latest attendance record is not available. "
+                "Please ask your faculty to update your academic record."
             )
         elif attendance < 75:
             reply = (
                 f"Your latest recorded attendance is {attendance}%. "
-                "It is below the 75% reference threshold. "
-                "Discuss an attendance improvement plan with your faculty "
-                "and attend upcoming classes regularly."
+                "This is below the 75% reference threshold. "
+                "Discuss your attendance situation with your faculty, "
+                "check your institution's attendance rules, and plan "
+                "regular class participation."
             )
         else:
             reply = (
                 f"Your latest recorded attendance is {attendance}%. "
-                "Keep attending classes regularly and maintain your progress."
+                "Continue attending classes regularly and keep tracking "
+                "your semester progress."
             )
 
-    elif any(word in message for word in [
-        "backlog", "backlogs", "arrear", "kt"
-    ]):
+    elif any(word in text for word in ["backlog", "backlogs", "arrear", "kt"]):
         if backlogs is None:
-            reply = "No academic record is available. Please update your semester details first."
+            reply = "Your backlog information is not available in the latest academic record."
         elif backlogs > 0:
             reply = (
-                f"You currently have {backlogs} recorded backlog(s). "
-                "Make a subject-wise revision timetable, prioritise difficult "
-                "subjects, and discuss exam preparation with your faculty."
+                f"Your latest record shows {backlogs} backlog(s). "
+                "Start by listing the pending subjects, checking their "
+                "syllabus and exam dates, and making a realistic weekly "
+                "revision plan. Discuss difficult topics with your faculty."
             )
         else:
             reply = (
@@ -94,64 +132,112 @@ def copilot_chat(
                 "Keep revising regularly and stay consistent."
             )
 
-    elif any(word in message for word in [
-        "marks", "internal", "score", "exam"
-    ]):
+    elif any(word in text for word in ["marks", "internal", "score", "exam"]):
         if marks is None:
-            reply = "Your internal marks are not available yet. Please update your academic record."
+            reply = "Your internal marks are not available in the latest academic record."
         else:
             reply = (
                 f"Your latest recorded internal marks are {marks}/100. "
-                "Identify topics where you lost marks, practise questions, "
-                "and ask faculty for feedback."
+                "Review the topics where you lost marks, practise questions, "
+                "and ask your faculty for feedback."
             )
 
-    elif any(word in message for word in [
-        "career", "python", "developer", "job", "skill", "internship"
+    elif any(word in text for word in [
+        "career", "python", "developer", "job", "skill", "resume", "roadmap"
     ]):
         reply = (
-            "For a Python Developer career, focus on Python fundamentals, "
-            "SQL, Data Structures, Git, REST APIs and FastAPI. "
-            "Build 2-3 practical projects and prepare a resume. "
-            "Check the Career Guidance and Internships sections for more support."
+            "For a Python Developer path, build skills in Python, SQL, "
+            "Data Structures, Git, REST APIs and FastAPI. Create practical "
+            "projects, document them on GitHub, and prepare a focused resume. "
+            "You can also explore the Career Guidance section for skill-gap support."
         )
 
-    elif any(word in message for word in [
-        "scholarship", "fee", "fees", "financial"
+    elif any(word in text for word in [
+        "internship", "intern", "training", "placement"
     ]):
         reply = (
-            "You can explore the Scholarships section for available "
-            "scholarship information. Verify eligibility, deadlines and "
-            "application details on the official scholarship portal "
-            "before applying."
+            "Open the Internships section to search the available catalogue "
+            "and official opportunity directories. Check each organisation's "
+            "official notice for eligibility, deadline, stipend and application "
+            "requirements before applying."
         )
 
-    elif any(word in message for word in [
-        "plan", "improve", "improvement", "help", "guide"
+    elif any(word in text for word in [
+        "scholarship", "fee", "fees", "financial", "funding"
     ]):
         reply = (
-            "You can start with three steps: review your latest academic "
-            "performance, generate your Student Success Plan, and discuss "
-            "priority tasks with your mentor. Track each task as you complete it."
+            "Open the Scholarships section to explore available schemes. "
+            "Check the official scheme portal for current eligibility, income "
+            "criteria, documents and deadlines. Do not rely on an unverified "
+            "listing when submitting an application."
+        )
+
+    elif any(word in text for word in [
+        "plan", "improve", "improvement", "help", "guide", "progress"
+    ]):
+        reply = (
+            "A useful starting point is to review your latest attendance, "
+            "internal marks and backlogs. Then create a weekly study plan, "
+            "prioritise the subjects needing attention, and discuss your "
+            "progress with your mentor. The Student Success Plan section "
+            "can help track your next steps."
+        )
+
+    elif any(word in text for word in ["hello", "hi", "hey", "namaste"]):
+        reply = (
+            f"Hello {student.name}! I can help you understand your academic "
+            "progress and explore career guidance, internships and scholarships. "
+            "What would you like to work on?"
         )
 
     else:
         reply = (
-            "I can help with attendance, internal marks, backlogs, career "
-            "guidance, internships, scholarships and your Student Success Plan. "
-            "Please ask me about one of these topics."
+            f"I can help with your academic progress, {student.name}. "
+            "Try asking about attendance, internal marks, backlogs, "
+            "career roadmaps, internships, scholarships or your success plan. "
+            "For questions requiring current official information, check "
+            "the relevant section and verify details with the source."
         )
+
+    return reply, {
+        "semester": semester,
+        "attendance": attendance,
+        "internal_marks": marks,
+        "backlogs": backlogs
+    }
+
+
+@router.post("/chat")
+def copilot_chat(
+    data: CopilotMessage,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    student = get_student_for_user(current_user, data, db)
+
+    record = (
+        db.query(AcademicPerformance)
+        .filter(AcademicPerformance.student_id == student.id)
+        .order_by(
+            AcademicPerformance.semester.desc(),
+            AcademicPerformance.id.desc()
+        )
+        .first()
+    )
+
+    reply, academic_context = build_reply(
+        data.message,
+        data.history,
+        student,
+        record
+    )
 
     return {
         "student": student.name,
         "student_id": student.student_id,
-        "message": data.message,
         "reply": reply,
-        "academic_context": {
-            "semester": semester,
-            "attendance": attendance,
-            "internal_marks": marks,
-            "backlogs": backlogs
-        },
-        "response_type": "rule_based_student_support"
+        "academic_context": academic_context,
+        "response_type": "rule_based_student_support",
+        "assistant_name": "EduGuard AI Copilot",
+        "role": current_user.role
     }
